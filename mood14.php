@@ -59,7 +59,7 @@ bot('EditMessageText',[
 }
 $array = [
 [['text'=>"هَمسة لشخص", 'switch_inline_query_current_chat'=>'سلام عليكم @user1'],['text'=>"هَمسة لأشخاص", 'switch_inline_query_current_chat'=>'سلام عليكم @user1 @user2 ']],
- [['text'=>"هَمسة بالإيدي", 'switch_inline_query_current_chat'=>'سلام عليكم @296369326'],['text'=>"هَمسة بأكثر من إيدي", 'switch_inline_query_current_chat'=>'سلام عليكم @234444322 @987543332']],
+ [['text'=>"هَمسة بالإيدي", 'switch_inline_query_current_chat'=>'سلام عليكم @user1'],['text'=>"هَمسة بأكثر من إيدي", 'switch_inline_query_current_chat'=>'سلام عليكم @user2 @user3']],
 [['text'=>"• همسه الميديا ", 'callback_data'=>'2m']]
 ];
 foreach($sttings["azrari"] as $key => $value){
@@ -537,7 +537,7 @@ bot('editMessageText',[
 
 بعدين اضغط مشاركه الهمسه وحدد الشخص راح تكون كذا بس انت ضيف معرف الشخص  
 
-@$userxxx sendsticker-12346677643@x",
+@$userxxx sendsticker-example@x",
 'disable_web_page_preview'=> true ,
  'parse_mode'=>"Markdown",
  'reply_markup'=>json_encode([
@@ -576,7 +576,7 @@ bot('editMessageText',[
  'reply_markup'=>json_encode([
  'inline_keyboard' =>[
 [['text'=>"هَمسة لشخص", 'switch_inline_query_current_chat'=>'سلام عليكم @user1'],['text'=>"هَمسة لأشخاص", 'switch_inline_query_current_chat'=>'سلام عليكم @user1 @user2 ']],
- [['text'=>"هَمسة بالإيدي", 'switch_inline_query_current_chat'=>'سلام عليكم @296369326'],['text'=>"هَمسة بأكثر من إيدي", 'switch_inline_query_current_chat'=>'سلام عليكم @234444322 @987543332']],
+ [['text'=>"هَمسة بالإيدي", 'switch_inline_query_current_chat'=>'سلام عليكم @user1'],['text'=>"هَمسة بأكثر من إيدي", 'switch_inline_query_current_chat'=>'سلام عليكم @user2 @user3']],
 [['text'=>"• همسه الميديا ", 'callback_data'=>'2m']],
 ]])
 ]);

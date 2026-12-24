@@ -682,7 +682,7 @@ file_put_contents("data/group.json",$settings);
 $ti = explode("وضع لقب",$text);
 if($ti[1] && $rt){
 if($status == 'creator' or $status == 'administrator' or $from_id == $admin) {
- $get = json_decode(file_get_contents("https://api.telegram.org/bot$token/getChatMember?chat_id=$chat_id&user_id=1701484722"),true);
+ $get = json_decode(file_get_contents("https://api.telegram.org/bot$token/getChatMember?chat_id=$chat_id&user_id=$re_id"),true);
 $ge = $get["result"]["can_promote_members"];
 if($ge == true){
 bot('promoteChatMember',[
@@ -710,7 +710,7 @@ bot('sendmessage',[
 }}}
 if($ti[1] && $rt){
 if($status == 'creator' or $status == 'administrator' or $from_id == $admin) {
- $get = json_decode(file_get_contents("https://api.telegram.org/bot".$token."/getChatMember?chat_id=".$chat_id."&user_id=1701484722"),true);
+ $get = json_decode(file_get_contents("https://api.telegram.org/bot".$token."/getChatMember?chat_id=".$chat_id."&user_id=$re_id"),true);
 $ge = $get["result"]["can_promote_members"];
 if($ge != true){
 bot('SendMessage',['chat_id'=>$chat_id,

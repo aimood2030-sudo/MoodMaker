@@ -4,6 +4,19 @@ require_once __DIR__ . '/legacy_guard.php';
 
 
 require("admin.php");
+$update = json_decode(file_get_contents('php://input'));
+$message = $update->message;
+$from_id = $message->from->id;
+$chat_id = $message->chat->id;
+$first_name = $message->from->first_name;
+$last_name = $message->from->last_name;
+$username = $message->from->userame;
+$text = $message->text;
+$chat_id2 = $update->callback_query->message->chat->id;
+$myx = $update->callback_query->data;
+$message_id = $update->callback_query->message->message_id;
+$reply = $update->message->reply_to_message;
+
 if(isset($update->callback_query)){
 $up = $update->callback_query;
 $name = $up->from->first_name;
@@ -17,9 +30,14 @@ $id = $up->from->id;
 $usem = "@".$up->from->username;
 }
 if(!$sttings['wellcom']){
-$start = "*📃اهلا بك ؛ 
-- يمكنك الان ارسال النص لصنع بايو، 🏷
-——————————*";
+$start = "
+📊 اهلا بك في بوت استعراض المعلومات
+✉ لعرض معلوماتك ارسل ايدي
+⚙ لعرض معلومات شخص ارسل رساله منه
+‼️ لعرض معلومات قناة ارفع البوت مشرف في القناة
+💾 ثم قم بتوجيه رساله من القناة الى البوت 
+📮 كما يمكنني استعراض معلومات بوتات اخرى 
+------------------------";
 }else{
 $start = str_replace(['#name','#username','#id'],[$name,$usem,$id],$sttings['wellcom']);
 }
@@ -34,16 +52,14 @@ bot('EditMessageText',[
 'message_id'=>$message_id2,
 "text"=>"*⚙: اهلا بك عزيزي 
 
-في لوحه الاوامر ألخاصة لبوت البايو
+في لوحه الاوامر ألخاصة لبوت المعلومات
 *",
  'parse_mode'=>"MarkDown",
 'disable_web_page_preview'=>'true',
 'reply_markup'=>$toch
 ]);
 }
-$array = [
-[['text'=>"$first_name 🧸","switch_inline_query"=>"t.me/$user"]]
-];
+$array[] = [['text'=>" $first_name '،𝁫",'url'=>"t.me/$user"]];
 foreach($sttings["azrari"] as $key => $value){
 $a = $sttings["type"][$key];
 if($a == "callback_data"){
@@ -54,510 +70,57 @@ $ar = $sttings["azrar"][$value]["text"];
 $array[] = [['text'=>$value,$a=>$ar]];
 }
 if($text == "/start"){
-bot('sendMessage', [
+bot('sendMessage',[
 'chat_id'=>$chat_id,
 'text'=>"$start
 $makertext",'parse_mode'=>'markdown','disable_web_page_preview'=>true,
 'reply_markup'=>json_encode([
-'inline_keyboard'=>$array
-])
+'inline_keyboard'=>$array])
 ]);
 }
-$bio = array("❥•َ⚡️͢ֆ⸽
-⠀
-
-            ‏ＢΔ S R A ┆17 Y.O ↴   
-  ﴿ ‏ ‏ $text 💛ء","⠀
-⠀
-⠀
-
-
-
-⠀                  I R A Q ┆19 Y.O ↴    
-        ﴿ $text ️. 💛۽
-⠀
-⠀
-⠀",
-
-"⠀ ⠀⠀⠀ ⠀⠀⠀ 
-⠀⠀
-⠀⠀⠀⠀⠀⠀
-⠀⠀⠀ ⠀⠀
-⠀ ⠀⠀⠀⠀- ᗩGE : 17 Y.O
-$text ً.  💛 
-⠀ ⠀⠀⠀ ⠀⠀⠀ 
-⠀⠀
-⠀⠀⠀⠀",
-
-"‎‏⠀
-‎‏⠀
-‏⠀
-
-⠀⠀
-⠀
-⠀
-⠀
-$text . 🥀  
-⠀⠀⠀⠀- Unfollow Block ♚ֆ 〞 
-⠀
-⠀
-⠀‎
-‏⠀⠀⠀
-‎‏⠀",
-
-"‎‏⠀
-‎‏⠀
-‏⠀
-
-⠀⠀
-
-⠀
-⠀
-‏‏‏$text 🖤ء
-⠀⠀⠀⠀⠀✗ ᗩGE┊19 ✿‏ֆ
- ⠀
-⠀
-⠀‎
-‏⠀⠀⠀
-‎‏⠀",
-
-"⠀⠀
-
-
-⠀⠀
-$text 🥀 🚬 
-⠀  ⠀   ғollow мe , ғollow вacĸ⠀⠀
-⠀⠀⠀⠀⠀⠀┄༻☹️༺┄⠀
-⠀⠀⠀⠀⠀ㅤ⠀‏ ‏⠀⠀",
-
-"‎‏⠀
-‎‏⠀
-‏⠀
-
-⠀⠀
-
-⠀
-⠀
-- ‏$text ☻. 
-⠀⠀⠀⠀⠀- 🇮🇶|| 19 Y.O ❞
- ⠀
-⠀
-⠀‎
-‏⠀⠀⠀
-‎‏⠀",
-
-"⠀
-⠀
-⠀
-
-
-
-⠀            ‏ＢΔ S R A ┆17 Y.O ↴    
-🖤. $text
-⠀
-⠀
-⠀",
-
-"‎‏⠀
-‎‏⠀
-‏⠀
-
-⠀⠀
-
-⠀
-⠀⠀⠀⠀⠀⠀✗ IR‏ΔQ ˛⁽💛₎⇣    
-﴿ ‏‏$text . 🖤‏ء
-⠀
-⠀
-⠀‎
-‏⠀⠀⠀
-‎‏⠀",
-
-"‎‏⠀
-‎‏⠀
-‏⠀
-
-⠀⠀
-
-⠀
-     ﴿‏ ‏$text🤦🏽‍♀️ً ٰ. 
-⠀⠀⠀⠀⠀⠀  𖤍 BASRA - iQ ‏
-⠀‎
-⠀‎
-⠀
-⠀‎
-",
-
-"‎‏⠀
-‎‏⠀
-‏⠀
-
-⠀⠀
-
-⠀
-⠀
-   ‏‏‏$text 🖤ء
-⠀⠀⠀⠀⠀✗ ᗩGE┊19 ✿‏ֆ
- ⠀
-⠀
-⠀‎
-‏⠀⠀⠀
-‎‏⠀",
-
-"⠀
-⠀
-⠀
-⠀
-⠀⠀⠀⠀⠀⠀⠀⠀ ֆ ⁽ ♥ ⁾↵
-               
-
- ⠀          ‹ 🇮🇶 ³¹³ BAGHDAD ›⠀⠀
-$text! 🤷🏽‍♀️
-⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀
-⠀
-⠀",
-
-"⠀⠀
-‏⠀
-‏⠀
-‏⠀
-⠀
-⠀⠀⠀⠀⠀
-⠀  ⠀⠀                      
-⠀⠀⠀⠀•┆BΔGHDΔD 🇮🇶 ‏ֆ 
-‏$text 🖤‏.
-⠀⠀⠀⠀⠀⠀⠀
-‏⠀
-⠀
-⠀
-⠀",
-
-"⠀
-⠀
-⠀
-
-
-
-⠀⠀⠀⠀⠀⠀IRΔQ┆19 Y.O ↴    
-⠀
-   ﴿ $text 💚.
-⠀
-⠀
-⠀
-⠀",
-
-"⠀
-⠀
-⠀
-
-
-
-⠀                  Baghdad ┆15 Y.O ↴    
-  ﴿ ‏$text 🖤.
-⠀
-⠀
-⠀",
-
-"⠀
-⠀
-⠀ 
-
-⠀
-⠀
-    
- ‏$text  🖤»
- ⠀⠀     ⠀- Bagdad 19Y.O♚ֆ 
-⠀
-
-⠀ ⠀
-⠀ ⠀",
-
-"⠀
-⠀
-⠀
-⠀
-⠀⠀⠀          ⠀⠀➝ IR‏ΔQ ˛⁽ 💙 ₎⇣    
-⠀⠀⠀⠀
-‏$text 💔.
-    ⠀
-⠀⠀⠀⠀
-⠀
-⠀",
-
-"⠀
-‏⠀
-
-
-⠀
-⠀ 
-⠀⠀⠀⠀⠀❥⁽ AGE┊9 ♚ )
-⠀
-﴿ $text ❤️.
-
-⠀
-
-
-⠀",
-
-"⠀
-⠀
-⠀
-⠀
-⠀⠀⠀⠀♛ | ؁ ➝🇮🇶
-﴿ •  $text 🖤 ֆء
-⠀♛ | OFFICIAL ACCOANT
-⠀
-⠀
-⠀
-⠀",
-
-"⠀ 
-⠀                  ⠀      ↓ ❛
-⠀
-⠀    ⠀              ﴾   ⠀ ⠀ 
-⠀       ♩❥ $text ﴿⠀ ⠀ 
-⠀       welcome to my profile 
-⠀ 
-⠀
-⠀⠀⠀",
-
-"⠀⠀
-
-
-⠀⠀‏“🥀 $text “
-   ⠀  ғollow мe , ғollow вacĸ⠀⠀
-⠀⠀⠀⠀⠀┄༻☹️༺┄⠀
-⠀⠀⠀⠀⠀ㅤ⠀
-‏
-",
-
-"⠀
-⠀
-⠀
-⠀
-⠀⠀⠀⠀⠀⠀♛ | ؁ ➝🇮🇶‏
-♥️ $text ♯
-⠀⠀⠀♛ | OFFICIAL ACCOANT
-⠀
-⠀
-⠀
-⠀",
-
-"⠀ㅤ
-ㅤ 
-⠀⠀ ㅤ 
-
-
-⠀ ⠀⠀ ㅤ ㅤ ⠀ㅤ ㅤ ؁ ➝🇮🇶   
-$text
-⠀ㅤ ✿ωєℓ¢σм тσσмуρяσfιℓє✿
-
-‏⠀⠀⠀
-⠀
-ㅤ ㅤ 
-⠀⠀⠀⠀⠀",
-
-"
-⠀
-⠀
-⠀⠀⠀ ⠀ ⠀⠀⠀⠀⠀⠀⠀↴⠀
-⠀⠀❞ᗷᗩS3RAY 🇮🇶|| 21 Y.O ❞
-$text
-‏﴿ 🌞💧 ﴾
-
-⠀ ⠀⠀ 
-⠀⠀",
-
-"⠀
-⠀
-
-⠀⠀
-⠀
-⠀⠀⠀⠀⠀⠀  ⠀┄༻💠༺┄⠀                      
- ﴿ $text ❤️ء  ﴾ 
-⠀‏⠀ ⠀ᎳᎬᏞᏟᎾm TO ṃʏ ƿяȏғıʟ
-⠀⠀⠀⠀⠀⠀⠀┄༻💠༺┄
-⠀
-⠀
-⠀
-⠀",
-
-"⠀‏⠀
-
-⠀‏⠀⠀⠀⠀⠀ ⠀❥ ⁞ ؁  ֆء
-‏﴿ $text  ..؟⠀
-⠀ ⠀⠀⠀‏⠀ᴡᴇʟᴄᴏᴍ ᴛᴏ ᴍʏ ᴘʀᴏғɪʟ⠀
-⠀
-⠀
-⠀",
-
-"⠀
-⠀⠀
-⠀⠀
-⠀⠀ ⠀ ⠀⠀ ⠀⠀◂◂⠀⠀⠀▮▮⠀⠀⠀▸▸
-⠀ ⠀⠀ ⠀ ⠀  |◂ ▬▬▬▬●▬▬ ◂|
-⠀ ⠀⠀ ⠀   ➰ $text ➰ 
- ⠀ ❈⁽ From : IRΔQ➢ＢΔＧḤＤΔＤ ❉
-⠀",
-
-"⠀
-⠀
-⠀
-⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀⠀❶❽ Ꭹ.Ꭷ
-⠀⠀⠀⠀⠀⠀⠀❖┊ᖴᖇOᗰ ᗷᗩᔕᖇᗩ
-‏⠀$text ✘✋🏻 ⠀⠀⠀
-⠀⠀⠀⠀↬ ❈⁽ шεᴌcσмε тσ мч вяσғ ❁
-⠀
-⠀
-⠀
-⠀",
-
-"‏⠀
-‏⠀
-‏⠀
-‏⠀
-⠀⠀⠀⠀⠀ ❈ ⁽💛 ✿ ₎❈↴
-‏⠀
-
-﴿   $text ❤️
-‏⠀‏ ⠀ᎳᎬᏞᏟᎾm TO ṃʏ ƿяȏғıʟ⠀
-⠀⠀⠀⠀
-‏⠀
-‏⠀
-‏⠀
-⠀",
-
-"⠀⠀
-
-
-⠀⠀
-$text 😴🎷
-     ғollow мe , ғollow вacĸ⠀⠀
-⠀⠀⠀⠀┄༻☹️༺┄⠀
-⠀⠀⠀⠀⠀ㅤ⠀
-‏
-‏ ‏⠀⠀ 
-
-      ⠀⠀⠀⠀⠀     ⠀⠀⠀⠀⠀⠀",
-
-"⠀ ⠀ ⠀
-⠀ ⠀ ⠀
-
-‏⠀⠀ ⠀
-⠀  ⠀❆ＩＱ › ＢΔＧḤＤΔＤ ❉‏⠀
-‏‏⠀($text ֆ ☺️!)
-              ※•┈•ʚ♚ɞ•┈‏​•※
-⠀ ⠀ ⠀
-⠀ ⠀ ⠀
-⠀ ⠀ ⠀
-⠀ ⠀ ⠀",
-
-"‏⠀
-‏⠀
-‏⠀
-‏⠀
-‏⠀
-⠀⠀⠀⠀⠀⠀ ✿┊Y.O:19  ֆ 
-$text 💔ء﴾
-‏⠀⠀‏⠀⠀⠀┈┉━❀🚶🏻❀━┅┄⠀
-‏⠀
-‏⠀
-",
-"⠀
-⠀
-⠀
-⠀
-⠀⠀⠀          ⠀⠀➝ IR‏ΔQ ˛⁽ 💙 ₎⇣    
-⠀⠀⠀⠀
- $text 💚۽
-    ⠀
-⠀⠀⠀⠀
-⠀
-⠀",
-
-"⠀
-
-⠀
-⠀
-⠀⠀⠀⠀⠀⠀⠀⠀⠀ ⠀♛؁17♛
-⠀⠀⠀⠀⠀﴾ IQ ﴿ ��🇶  ❥ᗷᗩᔕᖇᗩ⠀
-“ $text 🏃
-⠀⠀
-⠀
-⠀
-⠀",
-
-"‏⠀
-‏⠀
-‏⠀
-‏⠀
-‏⠀
-⠀⠀⠀⠀⠀⠀ ✿┊Y.O:19  ֆ 
-⠀  ⠀❆ＩＱ › ＢΔＧḤＤΔＤ ❉‏⠀
-$text ؟❤️﴾
-‏⠀⠀‏⠀⠀⠀┈┉━❀🚶🏻❀━┉┄⠀
-‏⠀
-‏⠀
-",
-"⠀
-⠀
-⠀
-⠀
-⠀⠀⠀ ⠀⠀➝ IR‏ΔQ ˛⁽ ♥ ₎⇣  
-⠀⠀⠀⠀
-⠀⠀ $text ⁽✺⃕₎ 
-↬  ❈⁽ шεʟcσмε тσ мч вяσғ ❁
-‏⠀⠀⠀⠀┄༻💗༺┄       ⠀
-⠀⠀⠀⠀
-⠀
-⠀
-⠀",
-
-"⠀
-⠀
-
-⠀
-⠀
-⠀⠀⠀⠀⠀⠀⠀◂◄⠀⠀▮▮⠀⠀▸►
-⠀⠀⠀◂⠀━━━━❊━━━━⠀▸
-$text ء.
-  
-⠀
-⠀
-⠀
-⠀",
-
-"⠀ ⠀⠀⠀ ⠀⠀⠀ 
-⠀⠀
-⠀⠀⠀⠀⠀⠀
-⠀⠀⠀ ⠀⠀
-⠀ ⠀⠀⠀        ⠀- ᗩGE : 17 Y.O
-
-$text
-؛❤
-‏
-⠀ ⠀⠀⠀ ⠀⠀⠀ 
-⠀⠀",
-
-"‎‏ㅤ
-‎‏⠀⠀⠀‏ㅤ⠀⠀⠀
-‎‏ㅤ
-⠀‏
-‎‏ㅤ⠀⠀ ⠀     ⠀ ➝ Y.O:18 ֆ 💭  
-
- $text 🌸₎
-‎‏ㅤ
-‎‏ㅤ
-‎‏ㅤ⠀⠀⠀",);
-$bior = array_rand($bio, 1);
-if($text && $text !=="/start"){
-bot('sendMessage',[
+$id = $update->message->forward_from->id;
+$user = $update->message->forward_from->username;
+$name = $update->message->forward_from->first_name;
+if($update->message->forward_from){
+bot('sendmessage',[
 'chat_id'=>$chat_id,
-'text'=>"$bio[$bior]",
+'text'=>"*
+🖇 معلومات التوجيه 
+💳الايدي : $id
+📋المعرف :  @$user
+💬الاسم  : $name
+----------------------- *",
+'parse_mode'=>"markdown",
 'reply_to_message_id'=>$message->message_id,
 ]);
+}
+
+
+if($text =="ايدي"){
+bot('sendmessage',[
+'chat_id'=>$chat_id,
+'text'=>"*✉معلوماتك
+💳الايدي : $from_id 
+📋المعرف : @" .$message->from->username."
+💬الاسم  :".$message->from->first_name."
+----------------------- *",
+'parse_mode'=>"markdown",
+'reply_to_message_id'=>$message->message_id,
+]);
+}
+if($update->message->forward_from_chat){
+ $link = bot('exportChatInviteLink',['chat_id'=>$message->forward_from_chat->id])->result;
+ if(isset($link)){
+  bot('sendMessage',[
+  'chat_id'=>$chat_id,
+  'text'=>"• الرابط ~» $link"
+  ]);
+ } else {
+  bot('sendMessage',[
+  'chat_id'=>$chat_id,
+  'text'=>"- البوت ليس ادمن في القناة ؛ @".$message->forward_from_chat->username
+  ]);
+ }
 }
 if($data =="homeerxd"){
 bot('editMessageText',[

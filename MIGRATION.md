@@ -11,9 +11,9 @@ The maintained application uses the files at the repository root:
 3. Rotate any bot tokens or database passwords that were present in the old repository.
 4. Create the tables documented in `README.md`.
 
-## Legacy files
+## Bot factory and legacy files
 
-`mood1.php`–`mood25.php`, `admin.php`, `telegram.php`, `function.php`, `connect.php`, `Run.php`, `MAKrmof.php`, and `ArMoF.php` are old entry points/configuration with different behavior. They are not loaded by the new `index.php`, and `prepare_upload.sh` excludes them. They have not been silently deleted because they may contain custom logic; back them up before removing them from a production server.
+`mood1.php`–`mood36.php`, `admin.php`, `telegram.php`, `function.php`, `connect.php`, `Run.php`, `MAKrmof.php`, and `ArMoF.php` contain the bot-factory and other legacy functionality. They are not loaded by the new `index.php`, and `prepare_upload.sh` excludes them. They have not been silently deleted because they may contain custom logic; back them up before removing them from a production server.
 
 `legacy_guard.php` returns HTTP 404 for legacy files requested over HTTP. Do not expose them publicly; use `index.php` with a configured `WEBHOOK_SECRET` instead of the old `?tok=TOKEN__ADMIN_ID` URL format.
 

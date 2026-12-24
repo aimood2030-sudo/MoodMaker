@@ -1,6 +1,6 @@
-# MoodMaker — Telegram Quran Bot
+# MoodMaker — Telegram Bot Factory
 
-مشروع بوت تيليجرام لجلب صفحات القرآن وإدارة التفاعلات. نقطة الدخول الحديثة هي `index.php`، والملفات الأساسية في جذر المشروع (لا يوجد مجلد `maker/`).
+يحتوي المشروع على مصنع بوتات تيليجرام وملفات `mood*.php` و`MAKrmof.php`. نقطة الدخول الحديثة `index.php` لبوت أساسي منفصل، وملفات مصنع البوتات legacy وغير مستدعاة منه.
 
 ## البنية الأساسية
 
@@ -86,8 +86,8 @@ php test.php            # فحص تحميل الكلاسات فقط
 php test.php --live     # اختبار DB وTelegram فعلياً
 ```
 
-## الملفات القديمة والأمان
+## ملفات مصنع البوتات والأمان
 
-ملفات `mood1.php` إلى `mood25.php` و`admin.php` و`telegram.php` و`function.php` و`connect.php` و`Run.php` و`MAKrmof.php` و`ArMoF.php` هي كود legacy غير مستدعى من `index.php`، ولا تُضمَّن في `upload_package` الذي يولّده `prepare_upload.sh`. أُضيف `legacy_guard.php` لمنع تشغيلها عبر الويب (HTTP 404)، ولا تشغّلها كمداخل عامة على الإنتاج؛ احتفظ بنسخة احتياطية قبل حذفها.
+ملفات `mood1.php` إلى `mood36.php` و`admin.php` و`telegram.php` و`function.php` و`connect.php` و`Run.php` و`MAKrmof.php` و`ArMoF.php` تحتوي على مصنع البوتات وميزات legacy أخرى، وهي غير مستدعاة من `index.php`، ولا تُضمَّن في `upload_package` الذي يولّده `prepare_upload.sh`. أُضيف `legacy_guard.php` لمنع تشغيلها عبر الويب (HTTP 404)، ولا تشغّلها كمداخل عامة على الإنتاج؛ احتفظ بنسخة احتياطية قبل حذفها.
 
 **مهم:** كانت هناك توكنات وكلمات مرور في ملفات متتبعة سابقاً. إزالتها من الشجرة الحالية لا تمسح تاريخ Git. يجب تدوير التوكنات وكلمة قاعدة البيانات إن كانت حقيقية، ثم عدم إعادة نشرها.
