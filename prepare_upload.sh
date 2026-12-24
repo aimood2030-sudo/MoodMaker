@@ -1,60 +1,40 @@
-#!/bin/bash
-# 🚀 Script لتجهيز الملفات للرفع
-# Prepare files for uploading to hosting
+#!/usr/bin/env bash
+# Build a deployment package containing only the maintained application files.
+set -euo pipefail
 
-echo "📦 تجهيز الملفات للرفع..."
-echo ""
+ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+UPLOAD_DIR="$ROOT/upload_package"
+cd "$ROOT"
 
-# إنشاء مجلد للملفات المُختارة
-UPLOAD_DIR="./upload_package"
-rm -rf $UPLOAD_DIR
-mkdir -p $UPLOAD_DIR
+rm -rf -- "$UPLOAD_DIR"
+mkdir -p "$UPLOAD_DIR/data" "$UPLOAD_DIR/Users" "$UPLOAD_DIR/armof"
 
-echo "📋 نسخ الملفات المُختارة..."
+files=(
+    config.php
+    database.php
+    telegram_api.php
+    chat_handler.php
+    moods_handler.php
+    utils.php
+    security.php
+    index.php
+    .env.example
+)
 
-# الملفات المعدّلة (Modified files)
-cp config.php $UPLOAD_DIR/
-cp database.php $UPLOAD_DIR/
-cp telegram_api.php $UPLOAD_DIR/
-cp index.php $UPLOAD_DIR/
-cp utils.php $UPLOAD_DIR/
-cp chat_handler.php $UPLOAD_DIR/
-cp moods_handler.php $UPLOAD_DIR/
+for file in "${files[@]}"; do
+    if [[ ! -f "$file" ]]; then
+        echo "Missing required file: $file" >&2
+        exit 1
+    fi
+    cp -- "$file" "$UPLOAD_DIR/"
+done
 
-# الملفات الجديدة (New files)
-cp security.php $UPLOAD_DIR/
-cp .gitignore $UPLOAD_DIR/
-cp .env.example $UPLOAD_DIR/
-
-# ملفات التوثيق (Documentation)
-cp FILES_TO_UPLOAD.md $UPLOAD_DIR/
-cp FIX_TOKEN_ERROR.md $UPLOAD_DIR/
-cp SOLUTION.txt $UPLOAD_DIR/
-
-echo "✅ تم نسخ $(ls -1 $UPLOAD_DIR | wc -l) ملف"
-echo ""
-
-# إنشاء ZIP (إذا كان الأمر متاح)
-if command -v zip &> /dev/null; then
-    echo "📦 ضغط الملفات..."
-    zip -r upload_package.zip $UPLOAD_DIR -q
-    echo "✅ تم إنشاء: upload_package.zip ($(du -sh upload_package.zip | cut -f1))"
+# .env is intentionally never copied. Create it on the server from .env.example.
+if command -v zip >/dev/null 2>&1; then
+    (cd "$ROOT" && zip -qr upload_package.zip upload_package)
+    echo "Created $ROOT/upload_package.zip"
 else
-    echo "⚠️ لا يمكن ضغط - تطبيق zip غير مثبت"
+    echo "Package directory created at $UPLOAD_DIR (zip is not installed)."
 fi
 
-echo ""
-echo "📋 قائمة الملفات المُختارة:"
-echo "================================"
-ls -lh $UPLOAD_DIR
-echo "================================"
-echo ""
-
-echo "✅ جاهز للرفع!"
-echo ""
-echo "💡 تذكير:"
-echo "   1. ✅ انسخ جميع الملفات من upload_package/"
-echo "   2. ⚠️ لا تنسَ .env (الملف الحساسة - انسخه يدوياً)"
-echo "   3. 🔒 احم .env: chmod 600 .env"
-echo "   4. 🧪 اختبر: https://yourdomain.com/maker/test.php"
-echo ""
+echo "Deployment package contains no .env file and no legacy mood files."

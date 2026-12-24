@@ -5,6 +5,7 @@
  */
 
 require_once __DIR__ . '/config.php';
+require_once __DIR__ . '/security.php';
 
 // ============================================
 // وظائف التعامل مع النصوص
@@ -17,8 +18,11 @@ function sanitizeInput($input) {
     if (is_array($input)) {
         return array_map('sanitizeInput', $input);
     }
-    
-    return htmlspecialchars(trim($input), ENT_QUOTES, 'UTF-8');
+    if (!is_scalar($input) && $input !== null) {
+        return '';
+    }
+
+    return htmlspecialchars(trim((string) $input), ENT_QUOTES, 'UTF-8');
 }
 
 /**
@@ -191,8 +195,12 @@ function isValidUserId($userId) {
  * التحقق الآمن من المدخلات (يوصى به)
  */
 function validateInput($input, $type = 'string', $maxLength = 255) {
+    if (!is_scalar($input) && $input !== null) {
+        return null;
+    }
+
     // التنظيف الأساسي
-    $input = trim($input);
+    $input = trim((string) $input);
     
     // التحقق من الطول
     if (strlen($input) > $maxLength) {
@@ -236,6 +244,10 @@ function validateInput($input, $type = 'string', $maxLength = 255) {
  * التحقق من المصفوفة الآمن
  */
 function validateArray($data, $schema) {
+    if (!is_array($data) || !is_array($schema)) {
+        return null;
+    }
+
     $validated = [];
     
     foreach ($schema as $key => $rules) {
@@ -299,15 +311,9 @@ function reverseCase($text) {
  * توليد token آمن عشوائي
  */
 function generateSecureToken($length = 32) {
-    return bin2hex(random_bytes($length / 2));
-}
-
-/**
- * التحقق من صحة CSRF Token
- */
-function verifyCSRFToken($token) {
-    return isset($_SESSION['csrf_token']) && 
-           hash_equals($_SESSION['csrf_token'], $token);
+    $length = max(1, (int) $length);
+    $bytes = (int) ceil($length / 2);
+    return substr(bin2hex(random_bytes($bytes)), 0, $length);
 }
 
 /**
@@ -321,7 +327,10 @@ function hashData($data) {
  * التحقق من التوقيع
  */
 function verifySignature($data, $signature, $secret) {
-    $expectedSignature = hash_hmac('sha256', $data, $secret);
+    if (!is_string($signature)) {
+        return false;
+    }
+    $expectedSignature = hash_hmac('sha256', (string) $data, (string) $secret);
     return hash_equals($expectedSignature, $signature);
 }
 
@@ -388,20 +397,20 @@ function sortArray($array, $key, $order = 'asc') {
  */
 function notifyAdmin($message, $context = []) {
     global $telegram;
-    
+
     $text = "🚨 <b>تنبيه</b>\n\n";
-    $text .= $message;
-    
-    if (!empty($context)) {
+    $text .= htmlspecialchars((string) $message, ENT_QUOTES, 'UTF-8');
+
+    if (!empty($context) && is_array($context)) {
         $text .= "\n\n<b>التفاصيل:</b>\n";
         foreach ($context as $key => $value) {
-            $text .= "<code>$key:</code> " . json_encode($value) . "\n";
+            $safeKey = htmlspecialchars((string) $key, ENT_QUOTES, 'UTF-8');
+            $safeValue = htmlspecialchars((string) json_encode($value, JSON_UNESCAPED_UNICODE), ENT_QUOTES, 'UTF-8');
+            $text .= '<code>' . $safeKey . ':</code> ' . $safeValue . "\n";
         }
     }
-    
-    if (isset($telegram)) {
+
+    if (isset($telegram) && is_object($telegram) && TELEGRAM_ADMIN_ID !== '') {
         $telegram->sendMessage(TELEGRAM_ADMIN_ID, $text);
     }
 }
-
-?>

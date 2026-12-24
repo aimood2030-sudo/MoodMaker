@@ -1,150 +1,31 @@
-====================================================
-🚀 دليل الرفع السريع على الاستضافة
-Quick Deployment Guide
-====================================================
+MoodMaker — Quick Start
+=======================
 
-📋 البيانات الموجودة:
-================================================
+1) Prepare local configuration:
+   cp .env.example .env
+   chmod 600 .env
 
-✅ قاعدة البيانات:
-   Host: localhost
-   User: armof_user
-   Pass: mood@2025++
-   Database: bot_maker
+2) Fill .env with your own DB and Telegram values.
+   Required: DB_USER, DB_PASS, TELEGRAM_BOT_TOKEN, TELEGRAM_ADMIN_ID,
+   and a long random WEBHOOK_SECRET.
+   Never commit .env.
 
-✅ التيليجرام:
-   Bot Token: 8513083756:AAGZmZymmW4EFxjw3lWYt5rJRONSbwwWlCQ
-   Bot ID: 8513083756
-   Admin ID: 1890819157
-   Backup Token: 8402807617:AAH4DDjvRdbE4ttvcEjDMHoNOEZ6Cme79Qg
+3) Create the database tables using the SQL in README.md.
 
-✅ الموقع:
-   URL: moodbots.online/maker
-   Domain: moodbots.online
+4) Run local checks:
+   php check_env.php
+   php test.php
 
-================================================
+5) Configure Telegram webhook with HTTPS URL and secret_token=WEBHOOK_SECRET.
+   Do not put the bot token or admin ID in the webhook query string.
 
-🎯 الخطوات الفورية:
-================================================
+6) Optional live checks:
+   php test.php --live
 
-الخطوة 1: انسخ البيانات إلى .env
------------------------------------
-على الاستضافة (FTP أو SSH)، أنشئ ملف باسم .env
+Deployment package:
+   bash prepare_upload.sh
+The package excludes .env, runtime data, and legacy mood files.
 
-والصق فيه:
------
-DB_HOST=localhost
-DB_PORT=3306
-DB_USER=armof_user
-DB_PASS=mood@2025++
-DB_NAME=bot_maker
-
-TELEGRAM_BOT_TOKEN=8513083756:AAGZmZymmW4EFxjw3lWYt5rJRONSbwwWlCQ
-TELEGRAM_BOT_ID=8513083756
-TELEGRAM_ADMIN_ID=1890819157
-TELEGRAM_BOT_TOKEN_BACKUP=8402807617:AAH4DDjvRdbE4ttvcEjDMHoNOEZ6Cme79Qg
-
-SITE_URL=moodbots.online/maker
-SITE_DOMAIN=moodbots.online
------
-
-الخطوة 2: حماية الملف
------------------------------------
-chmod 600 .env
-
-الخطوة 3: تحقق من الاتصال
------------------------------------
-افتح: https://moodbots.online/maker/test.php
-
-يجب أن تراي:
-✅ Database Connection: OK
-✅ Telegram API: OK
-
-الخطوة 4: حدّث Webhook
------------------------------------
-اذهب إلى BotFather واختر البوت:
-
-/setwebhook
-
-الرابط:
-https://moodbots.online/maker/index.php
-
-الخطوة 5: حذف الملفات القديمة (اختياري)
------------------------------------
-rm -f mood1.php mood2.php ... mood36.php
-rm -f function.php telegram.php admin.php
-
-================================================
-
-⚠️ نقاط مهمة:
-================================================
-
-❌ لا تفعل هذا:
-  - لا ترفع .env على Git
-  - لا تترك Tokens في الكود
-  - لا تنسَ chmod 600
-  - لا تستخدم كلمة مرور ضعيفة
-
-✅ افعل هذا:
-  - اعمل نسخة احتياطية أولاً
-  - اختبر بعد الرفع
-  - مراقب السجلات
-  - حدّث البيانات الحساسة
-
-================================================
-
-📞 قائمة الأخطاء الشائعة:
-================================================
-
-❌ "Parse error in .env"
-   ✅ الحل: تأكد من صيغة الملف (لا مسافات حول =)
-
-❌ "Database connection failed"
-   ✅ الحل: تحقق من بيانات الاتصال في .env
-
-❌ "TELEGRAM_BOT_TOKEN undefined"
-   ✅ الحل: تأكد من .env موجود على الاستضافة
-
-❌ "Permission denied"
-   ✅ الحل: جرب chmod 644 بدلاً من 600
-
-================================================
-
-✔️ قائمة التفقد:
-================================================
-
-قبل الرفع:
-  [ ] نسخة احتياطية من البيانات
-  [ ] حذفت الملفات القديمة محلياً
-
-عند الرفع:
-  [ ] رفعت جميع الملفات الجديدة
-  [ ] لم أرفع .env نفسه
-  [ ] أنشأت .env جديد على الاستضافة
-  [ ] نسخت البيانات بدقة
-
-بعد الرفع:
-  [ ] chmod 600 .env
-  [ ] اختبرت test.php
-  [ ] حدثت Webhook في Telegram
-  [ ] جربت البوت على Telegram
-  [ ] تحققت من errors.log
-
-================================================
-
-🎊 النتيجة النهائية:
-================================================
-
-✅ آمن (بيانات في .env)
-✅ منظم (هيكل صحيح)
-✅ محمي (أذونات صحيحة)
-✅ جاهز (للإنتاج)
-
-البوت الآن:
-  - آمن تماماً
-  - محمي من الثغرات
-  - جاهز للاستخدام
-
-====================================================
-
-تم الإعداد بنجاح! 🚀
+Security reminder:
+If old credentials were committed, rotate them. Deleting a file from the
+current tree does not remove it from Git history.

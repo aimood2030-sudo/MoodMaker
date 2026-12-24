@@ -1,5 +1,6 @@
-
 <?php
+require_once __DIR__ . '/legacy_guard.php';
+
 $API_ = explode(":", $API_KEY);
 $botID = $API_[0];
 

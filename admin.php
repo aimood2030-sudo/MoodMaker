@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/legacy_guard.php';
+
 $restok = $_GET['tok'];
 $exdatatok = explode("__",$restok);
 $admin = $exdatatok[1];
@@ -65,7 +67,7 @@ $ishtaa = "( مدفوع ✅️)";
 }else{
 $ishtaa = "( مجاني 🛑)";
 }
-$ds = "1890819157";
+$ds = getenv('TELEGRAM_ADMIN_ID') ?: '';
 $Df =  $extok[1]; 
 if(!$sttings["sudo"]){
 $iidsod = $Df;

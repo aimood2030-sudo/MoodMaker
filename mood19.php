@@ -1,4 +1,6 @@
-<?php require("function.php");
+<?php
+require_once __DIR__ . '/legacy_guard.php';
+ require("function.php");
 
 require("admin.php");
 $update = json_decode(file_get_contents('php://input'));
@@ -1005,8 +1007,6 @@ BOT-USERNAME (@$userxxx)
 -----------------------",
 ]);
 }
-$linkex = json_decode(file_get_contents("https://api.telegram.org/bot".security."/exportChatInviteLink?chat_id=$chid"));
-$linkchannel = $linkex->result;
 elseif($chtext == "قفل الحقوق"){
 if($status = 'creator' or $administrato == 'administrator'){
 $setHemaia[$chid]["eidtmidia"]="✅";

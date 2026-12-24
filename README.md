@@ -1,90 +1,45 @@
-# 🤖 بوت القرآن الكريم - النسخة المحسّنة
-Quran Bot - Improved Version
+# MoodMaker — Telegram Quran Bot
 
----
+مشروع بوت تيليجرام لجلب صفحات القرآن وإدارة التفاعلات. نقطة الدخول الحديثة هي `index.php`، والملفات الأساسية في جذر المشروع (لا يوجد مجلد `maker/`).
 
-## 📋 نظرة عامة على المشروع
+## البنية الأساسية
 
-هذا المشروع عبارة عن بوت تيليجرام متخصص في توفير سور وآيات القرآن الكريم للمستخدمين.
+- `config.php` — تحميل البيئة والإعدادات والسجلات ورؤوس الأمان.
+- `database.php` — اتصال mysqli كسول مع Prepared Statements.
+- `telegram_api.php` — عميل Telegram Bot API.
+- `chat_handler.php` — الأوامر والرسائل وأزرار Callback.
+- `moods_handler.php` — الرسائل والأزرار الخاصة بالحالات.
+- `utils.php` و`security.php` — أدوات مساعدة وأمان.
+- `index.php` — استقبال webhook والتحقق منه.
+- `.env.example` — نموذج إعدادات خالٍ من الأسرار.
 
-### ✨ التحسينات الجديدة
-
-✅ **هيكل منظم وواضح** - فصل الاهتمامات (Separation of Concerns)
-✅ **أمان محسّن** - معالجة آمنة للبيانات والـ Tokens
-✅ **كود نظيف** - إزالة التكرار والملفات الزائدة
-✅ **معالجة أخطاء أفضل** - تسجيل وتتبع الأخطاء
-✅ **قابلية الصيانة** - كود سهل الفهم والتطوير
-✅ **دالة أداء** - معالجة أسرع وأكفأ للطلبات
-
----
-
-## 📁 البنية الجديدة للمشروع
-
-```
-maker/
-├── config.php              # 🔧 ملف التكوين الرئيسي المركزي
-├── database.php            # 💾 معالج قاعدة البيانات (Singleton Pattern)
-├── telegram_api.php        # 📡 معالج API التيليجرام
-├── chat_handler.php        # 💬 معالج المحادثات والرسائل
-├── moods_handler.php       # 😊 معالج الأزاج (دمج mood1-36.php)
-├── utils.php               # 🛠️ وظائف مساعدة عامة
-├── index.php               # 🎯 نقطة البداية الرئيسية (Webhook)
-│
-├── data/                   # 📦 مجلد البيانات
-│   ├── errors.log          # 📝 سجل الأخطاء
-│   ├── SETTINGS            # ⚙️ الإعدادات
-│   ├── ArmOFx.json
-│   ├── ARMOFzx.json
-│   └── terbo.json
-│
-├── Users/                  # 👥 بيانات المستخدمين
-│   ├── allUser.txt
-│   ├── user.txt
-│   ├── ArMoFF.json
-│   └── ArMoFFCH.txt
-│
-├── armof/                  # 📂 مجلد إضافي
-│
-├── README.md               # 📖 هذا الملف
-└── .gitignore             # 🚫 ملف تجاهل Git
-```
-
----
-
-## 🚀 كيفية البدء
-
-### 1️⃣ **التثبيت والإعداد**
+## الإعداد
 
 ```bash
-# 1. استنساخ أو تحميل المشروع
-cd maker
-
-# 2. تحديث ملف config.php بإعداداتك
-# - تعديل قيم التيليجرام
-# - إعدادات قاعدة البيانات
-# - معرّفات المسؤولين
-
-# 3. إنشاء قاعدة البيانات والجداول
-# استخدم SQL التالي:
+cp .env.example .env
+chmod 600 .env
 ```
 
-### 2️⃣ **إعدادات قاعدة البيانات**
+املأ `.env` ببياناتك الخاصة فقط. لا تضع التوكنات أو كلمات المرور في `config.php` أو في Git. يجب تعبئة:
+
+- بيانات قاعدة البيانات (`DB_USER`, `DB_PASS`, ...).
+- `TELEGRAM_BOT_TOKEN` و`TELEGRAM_ADMIN_ID`.
+- `WEBHOOK_SECRET`: قيمة عشوائية طويلة، مثال:
+
+```bash
+openssl rand -hex 32
+```
+
+يمكن ترك `ALLOWED_USER_IDS` فارغاً للسماح للجميع، أو تعبئته بقائمة IDs مفصولة بفاصلة.
+
+## قاعدة البيانات
+
+أنشئ قاعدة البيانات والجداول المطلوبة قبل استخدام `/stats` أو عمليات الحفظ. على الأقل:
 
 ```sql
--- إنشاء قاعدة البيانات
 CREATE DATABASE IF NOT EXISTS bot_maker;
 USE bot_maker;
 
--- إنشاء جدول المشرفين والـ Bots
-CREATE TABLE IF NOT EXISTS maker (
-    id INT AUTO_INCREMENT PRIMARY KEY,
-    userbot VARCHAR(255) UNIQUE NOT NULL,
-    info LONGTEXT,
-    created_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    updated_at TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
-);
-
--- إنشاء جدول المستخدمين
 CREATE TABLE IF NOT EXISTS users (
     user_id BIGINT PRIMARY KEY,
     username VARCHAR(255),
@@ -94,246 +49,45 @@ CREATE TABLE IF NOT EXISTS users (
     last_interaction TIMESTAMP DEFAULT CURRENT_TIMESTAMP ON UPDATE CURRENT_TIMESTAMP
 );
 
--- إنشاء جدول سجل الرسائل
 CREATE TABLE IF NOT EXISTS messages_log (
-    id INT AUTO_INCREMENT PRIMARY KEY,
+    id BIGINT AUTO_INCREMENT PRIMARY KEY,
     user_id BIGINT NOT NULL,
     chat_id BIGINT NOT NULL,
     message_text TEXT,
     callback_data VARCHAR(255),
-    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP,
-    FOREIGN KEY (user_id) REFERENCES users(user_id)
+    timestamp TIMESTAMP DEFAULT CURRENT_TIMESTAMP
 );
 ```
 
-### 3️⃣ **تعيين الـ Webhook**
+## إعداد Webhook بأمان
 
-```bash
-# استخدم هذا الرابط لتعيين الـ Webhook
-https://your-domain.com/maker/index.php?tok=YOUR_BOT_TOKEN__YOUR_ADMIN_ID
-
-# مثال:
-https://moodbots.online/maker/index.php?tok=8399352361:AAE4pHUBAPXL5L-qW4LNdw-XDgOHiw1d3As__1890819157
-```
-
----
-
-## 📖 شرح الملفات الرئيسية
-
-### 🔧 `config.php`
-- **الوصف**: ملف التكوين المركزي للمشروع
-- **يحتوي على**:
-  - إعدادات قاعدة البيانات
-  - معرّفات وـ Tokens التيليجرام
-  - مسارات المجلدات
-  - إعدادات الأمان والـ Debug
+لا تستخدم `?tok=BOT_TOKEN__ADMIN_ID`. عيّن عنوان webhook عبر Telegram مع `secret_token` يساوي `WEBHOOK_SECRET`:
 
 ```php
-// مثال على الاستخدام
-define('TELEGRAM_BOT_TOKEN', 'YOUR_TOKEN');
-define('TELEGRAM_ADMIN_ID', 'YOUR_ID');
-```
-
-### 💾 `database.php`
-- **الوصف**: معالج قاعدة البيانات الآمن
-- **يستخدم Singleton Pattern** لضمان instance واحد فقط
-- **الوظائف**:
-  - `fetchOne()` - جلب سجل واحد
-  - `fetchAll()` - جلب جميع السجلات
-  - `insert()` - إدراج سجل
-  - `update()` - تحديث سجل
-  - `delete()` - حذف سجل
-
-```php
-// مثال على الاستخدام
-$db = Database::getInstance();
-$user = $db->fetchOne("SELECT * FROM users WHERE user_id = :id", ['id' => 123]);
-```
-
-### 📡 `telegram_api.php`
-- **الوصف**: معالج API التيليجرام الآمن
-- **الوظائف الرئيسية**:
-  - `sendMessage()` - إرسال رسالة
-  - `sendPhoto()` - إرسال صورة
-  - `editMessageText()` - تحرير رسالة
-  - `getMe()` - الحصول على معلومات البوت
-
-```php
-// مثال على الاستخدام
+require_once __DIR__ . '/telegram_api.php';
 $telegram = new TelegramBot();
-$telegram->sendMessage($chatId, "مرحبا!");
-$telegram->sendPhoto($chatId, "https://example.com/image.jpg", "التوضيح");
+$telegram->setWebhook(
+    'https://your-domain.com/index.php',
+    ['message', 'callback_query'],
+    WEBHOOK_SECRET
+);
 ```
 
-### 💬 `chat_handler.php`
-- **الوصف**: معالج الرسائل والتفاعلات
-- **يتعامل مع**:
-  - الأوامر (Commands)
-  - الرسائل النصية
-  - استعلامات الأزرار (Callbacks)
-  - التفويض والأمان
+سترسل Telegram السر في header `X-Telegram-Bot-Api-Secret-Token`، ويتحقق `index.php` منه باستخدام `hash_equals`.
 
-```php
-// مثال على الاستخدام
-$handler = new ChatHandler($update);
-$handler->handle();
-```
+## الأوامر والاختبار
 
-### 😊 `moods_handler.php`
-- **الوصف**: معالج الأزاج (دمج ملفات mood1-36 السابقة)
-- **يتضمن**:
-  - 8 حالات نفسية مختلفة
-  - رسائل شخصية لكل حالة
-  - إحصائيات وتحليل النزعات
+- `/start`, `/help`, `/stats`, `/settings`, `/admin` (للمسؤول).
+- إرسال رقم من `1` إلى `604` لجلب صورة الصفحة عبر HTTPS.
 
-```php
-// مثال على الاستخدام
-$moods = getMoodsHandler();
-$moods->displayMoodsMenu($chatId);
-```
-
-### 🛠️ `utils.php`
-- **وظائف مساعدة متعددة**:
-  - معالجة النصوص
-  - التحويلات والصيغ
-  - التحقق والتأكد
-  - الأمان والتشفير
-
-### 🎯 `index.php`
-- **الوصف**: نقطة الدخول الرئيسية
-- **تتعامل مع**:
-  - استقبال الـ Webhooks من التيليجرام
-  - التحقق من الـ Tokens
-  - معالجة الأخطاء
-
----
-
-## 🔒 ميزات الأمان
-
-### 1. **التحقق من الـ Tokens**
-```php
-// التحقق من صحة الـ Token
-if (!isValidToken($botToken)) {
-    logError("Invalid token");
-    exit;
-}
-```
-
-### 2. **SQL Injection Prevention**
-```php
-// استخدام prepared statements
-$db->escape($value); // تعقيم البيانات
-```
-
-### 3. **معالجة الأخطاء الآمنة**
-```php
-// تسجيل الأخطاء دون كشفها للمستخدمين
-logError("Error Message", ['context' => 'data']);
-```
-
-### 4. **HTTPS Enforcement**
-```php
-// فرض استخدام HTTPS في الإنتاج
-if (empty($_SERVER['HTTPS'])) {
-    // إعادة التوجيه
-}
-```
-
----
-
-## 📊 أمثلة على الاستخدام
-
-### إرسال رسالة بسيطة
-```php
-require_once 'index.php';
-$telegram->sendMessage(123456, "مرحبا! كيف حالك؟");
-```
-
-### معالجة أمر
-```php
-if ($messageText === '/start') {
-    $chatHandler->commandStart();
-}
-```
-
-### عرض قائمة الأزاج
-```php
-$moods = getMoodsHandler();
-$moods->displayMoodsMenu($chatId);
-```
-
-### جلب بيانات المستخدم
-```php
-$db = Database::getInstance();
-$user = $db->fetchOne("SELECT * FROM users WHERE user_id = :id", ['id' => $userId]);
-```
-
----
-
-## 🔄 المتغيرات البيئية
-
-يُفضل استخدام متغيرات البيئة للبيانات الحساسة:
-
-```php
-// استخدام .env
-define('TELEGRAM_BOT_TOKEN', getenv('TELEGRAM_BOT_TOKEN'));
-define('DB_PASS', getenv('DB_PASSWORD'));
-```
-
----
-
-## 📝 سجل التغييرات
-
-### النسخة 2.0 (الحالية)
-- ✅ إعادة هيكلة كاملة للمشروع
-- ✅ دمج ملفات mood المتكررة
-- ✅ تحسين الأمان
-- ✅ إضافة نظام logging محسّن
-- ✅ توثيق شامل
-
-### النسخة 1.0 (السابقة)
-- أساس المشروع الأول
-
----
-
-## 🐛 استكشاف الأخطاء
-
-### فحص سجل الأخطاء
 ```bash
-tail -f data/errors.log
+php check_env.php       # فحص الإعدادات بدون عرض الأسرار
+php test.php            # فحص تحميل الكلاسات فقط
+php test.php --live     # اختبار DB وTelegram فعلياً
 ```
 
-### تفعيل وضع الـ Debug
-```php
-// في config.php
-define('ENABLE_DEBUG', true);
-```
+## الملفات القديمة والأمان
 
-### اختبار الـ Webhook
-```bash
-curl -X POST https://your-domain.com/maker/index.php?tok=TOKEN__ID \
-  -H "Content-Type: application/json" \
-  -d '{"update_id": 1, "message": {"text": "/start"}}'
-```
+ملفات `mood1.php` إلى `mood36.php` و`admin.php` و`telegram.php` و`function.php` و`connect.php` و`Run.php` و`MAKrmof.php` و`ArMoF.php` هي كود legacy غير مستدعى من `index.php`، ولا تُضمَّن في `upload_package` الذي يولّده `prepare_upload.sh`. أُضيف `legacy_guard.php` لمنع تشغيلها عبر الويب (HTTP 404)، ولا تشغّلها كمداخل عامة على الإنتاج؛ احتفظ بنسخة احتياطية قبل حذفها.
 
----
-
-## 📞 الدعم والمساعدة
-
-### للمزيد من المعلومات:
-- 📖 [وثائق Telegram Bot API](https://core.telegram.org/bots/api)
-- 💻 [دليل PHP](https://www.php.net/manual/en/index.php)
-- 🔍 [MySQL Documentation](https://dev.mysql.com/doc/)
-
----
-
-## 📄 الترخيص
-
-هذا المشروع مفتوح المصدر ومتاح للاستخدام الحر.
-
----
-
-**آخر تحديث**: 2025-09-01
-**الإصدار**: 2.0
-**الحالة**: 🟢 جاهز للإنتاج
-
+**مهم:** كانت هناك توكنات وكلمات مرور في ملفات متتبعة سابقاً. إزالتها من الشجرة الحالية لا تمسح تاريخ Git. يجب تدوير التوكنات وكلمة قاعدة البيانات إن كانت حقيقية، ثم عدم إعادة نشرها.

@@ -1,6 +1,8 @@
 <?php
+require_once __DIR__ . '/legacy_guard.php';
+
 // إعدادات المطور
-$admin_id = "1890819157"; // آيديك أنت
+$admin_id = getenv('TELEGRAM_ADMIN_ID') ?: ''; // Configure through the environment
 $site_url = "moodbots.online"; // رابط موقعك الجديد
 
 $js = json_decode(file_get_contents("js.json"),1);

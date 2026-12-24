@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/legacy_guard.php';
+
 
 $update = json_decode(file_get_contents('php://input'));
 $message = $update->message;
@@ -31,7 +33,7 @@ file_put_contents("en.txt",$en[$i]."\n",FILE_APPEND);
 }}}
 $soshil = explode("\n",file_get_contents("sosh.txt"));
 $consosh = count($soshil);
-$Df = 1890819157; # ايديك
+$Df = (int) (getenv('TELEGRAM_ADMIN_ID') ?: 0);
 
 if(!$ARMOF['sudo']){
 $iidsod = $Df;
