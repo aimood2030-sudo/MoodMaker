@@ -1,0 +1,136 @@
+# 🚫 Files to ignore in Git
+
+# 🔐 Configuration files with sensitive data
+config.php
+ArMoF.php
+.env
+.env.local
+.env.*.local
+
+# 📝 Log files
+*.log
+data/errors.log
+data/*.log
+
+# 👥 User data
+Users/
+users/
+*.txt
+!README.txt
+
+# 📦 Temporary files
+*.tmp
+*.temp
+.DS_Store
+Thumbs.db
+
+# 🐘 PHP specific
+.php_cs
+.php_cs.cache
+
+# 📂 IDE files
+.vscode/
+.idea/
+*.swp
+*.swo
+*~
+.sublime-project
+.sublime-workspace
+
+# 🐍 Python
+__pycache__/
+*.py[cod]
+*$py.class
+
+# 🔨 Build outputs
+dist/
+build/
+*.egg-info/
+
+# 📚 Dependencies
+vendor/
+node_modules/
+
+# 🗂️ Backup files
+*.bak
+*.backup
+*.orig
+
+# 💾 Database backups
+*.sql
+*.sql.gz
+*.db
+
+# 🎵 Media files (optional)
+*.mp3
+*.mp4
+*.jpg
+*.jpeg
+*.png
+*.gif
+
+# 📦 Archive files
+*.zip
+*.tar.gz
+*.rar
+
+# ⚙️ System files
+.DS_Store
+.AppleDouble
+.LSOverride
+*.swp
+.project
+.pydevproject
+
+# 📊 Statistics and cache
+.cache/
+*.cache
+
+# 🔑 SSL certificates
+*.pem
+*.key
+*.crt
+
+# 📋 Old mood files (consolidated into moods_handler.php)
+mood1.php
+mood2.php
+mood3.php
+mood4.php
+mood5.php
+mood6.php
+mood7.php
+mood8.php
+mood9.php
+mood10.php
+mood11.php
+mood12.php
+mood13.php
+mood14.php
+mood15.php
+mood16.php
+mood17.php
+mood18.php
+mood19.php
+mood20.php
+mood21.php
+mood22.php
+mood23.php
+mood24.php
+mood25.php
+mood26.php
+mood27.php
+mood28.php
+mood29.php
+mood30.php
+mood31.php
+mood32.php
+mood33.php
+mood34.php
+mood35.php
+mood36.php
+
+# 📁 Old backup files
+armof/
+*.old
+*.bak.*
+

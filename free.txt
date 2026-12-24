@@ -1,0 +1,8 @@
+{
+    "bots": [
+        "8542505736:AAHNwuwbF74bwHYDYuB-1ltx4KcNb0zapwE"
+    ],
+    "date": [
+        "12.03.2026"
+    ]
+}
