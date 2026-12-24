@@ -4,7 +4,7 @@
  * معالج الحالات/الأزاج (Moods)
  * 
  * معالج الحالات الخاص بنقطة الدخول الحديثة
- * ملفات mood1.php - mood36.php القديمة منفصلة ومحمية بـ legacy_guard.php
+ * ملفات mood1.php - mood25.php القديمة منفصلة ومحمية بـ legacy_guard.php
  */
 
 require_once __DIR__ . '/config.php';

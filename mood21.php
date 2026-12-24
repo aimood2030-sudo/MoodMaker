@@ -4,6 +4,19 @@ require_once __DIR__ . '/legacy_guard.php';
 
 
 require("admin.php");
+$update = json_decode(file_get_contents('php://input'));
+$message = $update->message;
+$from_id = $message->from->id;
+$chat_id = $message->chat->id;
+$first_name = $message->from->first_name;
+$last_name = $message->from->last_name;
+$username = $message->from->userame;
+$text = $message->text;
+$chat_id2 = $update->callback_query->message->chat->id;
+$myx = $update->callback_query->data;
+$message_id = $update->callback_query->message->message_id;
+$reply = $update->message->reply_to_message;
+
 if(isset($update->callback_query)){
 $up = $update->callback_query;
 $name = $up->from->first_name;
@@ -17,12 +30,14 @@ $id = $up->from->id;
 $usem = "@".$up->from->username;
 }
 if(!$sttings['wellcom']){
-$start = "*
-📃- اهلا بك عزيزي في بوت الترجمة 
-💘- ارسل النص لاقوم بالترجمه لاكثر من لغة 
-💘- welcome to transition bot
-💘- send text to transition to many languages.
-———————*";
+$start = "
+📊 اهلا بك في بوت استعراض المعلومات
+✉ لعرض معلوماتك ارسل ايدي
+⚙ لعرض معلومات شخص ارسل رساله منه
+‼️ لعرض معلومات قناة ارفع البوت مشرف في القناة
+💾 ثم قم بتوجيه رساله من القناة الى البوت 
+📮 كما يمكنني استعراض معلومات بوتات اخرى 
+------------------------";
 }else{
 $start = str_replace(['#name','#username','#id'],[$name,$usem,$id],$sttings['wellcom']);
 }
@@ -37,16 +52,14 @@ bot('EditMessageText',[
 'message_id'=>$message_id2,
 "text"=>"*⚙: اهلا بك عزيزي 
 
-في لوحه الاوامر ألخاصة لبوت الترجمة
+في لوحه الاوامر ألخاصة لبوت المعلومات
 *",
  'parse_mode'=>"MarkDown",
 'disable_web_page_preview'=>'true',
 'reply_markup'=>$toch
 ]);
 }
-$array = [
-[['text'=>"$first_name 🧸","callback_data"=>".."]]
-];
+$array[] = [['text'=>" $first_name '،𝁫",'url'=>"t.me/$user"]];
 foreach($sttings["azrari"] as $key => $value){
 $a = $sttings["type"][$key];
 if($a == "callback_data"){
@@ -57,44 +70,57 @@ $ar = $sttings["azrar"][$value]["text"];
 $array[] = [['text'=>$value,$a=>$ar]];
 }
 if($text == "/start"){
-bot('sendmessage',[
+bot('sendMessage',[
 'chat_id'=>$chat_id,
 'text'=>"$start
 $makertext",'parse_mode'=>'markdown','disable_web_page_preview'=>true,
 'reply_markup'=>json_encode([
-'inline_keyboard'=>$array
-])
+'inline_keyboard'=>$array])
 ]);
 }
-
-if($text != "/start"){
-$num = $text;
-$transar = json_decode(file_get_contents('https://hozory.com/translate/?target=ar&text='.urlencode($num)))->result->translate;
-$ru = json_decode(file_get_contents('https://hozory.com/translate/?target=ru&text='.urlencode($num)))->result->translate;
-$fa = json_decode(file_get_contents('https://hozory.com/translate/?target=fa&text='.urlencode($num)))->result->translate;
-$ch = json_decode(file_get_contents('https://hozory.com/translate/?target=zh&text='.urlencode($num)))->result->translate;
-$ja = json_decode(file_get_contents('https://hozory.com/translate/?target=ja&text='.urlencode($num)))->result->translate;
-$gr = json_decode(file_get_contents('https://hozory.com/translate/?target=gr&text='.urlencode($num)))->result->translate;
-$isp = json_decode(file_get_contents('https://hozory.com/translate/?target=es&text='.urlencode($num)))->result->translate;
-$iq = json_decode(file_get_contents('https://hozory.com/translate/?target=ar&text='.urlencode($num)))->result->translate;
-$en = json_decode(file_get_contents('https://hozory.com/translate/?target=en&text='.urlencode($num)))->result->translate;
+$id = $update->message->forward_from->id;
+$user = $update->message->forward_from->username;
+$name = $update->message->forward_from->first_name;
+if($update->message->forward_from){
 bot('sendmessage',[
 'chat_id'=>$chat_id,
 'text'=>"*
-تم ترجمة *〔 $num 〕* الى 8 لغات .
--------------------------------*
-*🇮🇶 | Arabic :* `$iq`
-*🇬🇧 | English :* `$en`
-*🇷🇺 | Russia :* `$ru`
-*🇮🇷 | Persian :* `$fa`
-*🇨🇳 | China :* `$ch`
-*🇯🇵 | Japan :* `$ja`
-*🇩🇪 | Germany :* `$gr`
-*🇪🇸 | Spani :* `$isp`
-*-------------------------------*",
+🖇 معلومات التوجيه 
+💳الايدي : $id
+📋المعرف :  @$user
+💬الاسم  : $name
+----------------------- *",
+'parse_mode'=>"markdown",
 'reply_to_message_id'=>$message->message_id,
-'parse_mode'=>'markdown',
 ]);
+}
+
+
+if($text =="ايدي"){
+bot('sendmessage',[
+'chat_id'=>$chat_id,
+'text'=>"*✉معلوماتك
+💳الايدي : $from_id 
+📋المعرف : @" .$message->from->username."
+💬الاسم  :".$message->from->first_name."
+----------------------- *",
+'parse_mode'=>"markdown",
+'reply_to_message_id'=>$message->message_id,
+]);
+}
+if($update->message->forward_from_chat){
+ $link = bot('exportChatInviteLink',['chat_id'=>$message->forward_from_chat->id])->result;
+ if(isset($link)){
+  bot('sendMessage',[
+  'chat_id'=>$chat_id,
+  'text'=>"• الرابط ~» $link"
+  ]);
+ } else {
+  bot('sendMessage',[
+  'chat_id'=>$chat_id,
+  'text'=>"- البوت ليس ادمن في القناة ؛ @".$message->forward_from_chat->username
+  ]);
+ }
 }
 if($data =="homeerxd"){
 bot('editMessageText',[
