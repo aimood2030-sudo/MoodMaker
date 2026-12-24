@@ -1,13 +1,12 @@
 <?php
 /**
- * Chat Message Handler
- * معالج الرسائل والمحادثات
- * يتعامل مع جميع أنواع التفاعلات من المستخدمين
+ * Handle Telegram messages and callback queries.
  */
 
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/telegram_api.php';
 require_once __DIR__ . '/database.php';
+require_once __DIR__ . '/moods_handler.php';
 
 class ChatHandler {
     private $update;
@@ -15,54 +14,66 @@ class ChatHandler {
     private $callbackQuery;
     private $telegram;
     private $db;
-    
-    // معرّفات
+
     private $chatId;
     private $userId;
     private $username;
     private $firstName;
     private $messageId;
-    private $messageText;
-    private $callbackData;
-    
+    private $messageText = '';
+    private $callbackData = '';
+    private $updateType = 'unknown';
+
     public function __construct($update, $telegramBot = null) {
-        $this->update = $update;
-        $this->telegram = $telegramBot ?? new TelegramBot();
+        $this->update = is_object($update) ? $update : null;
+        $this->telegram = $telegramBot !== null ? $telegramBot : new TelegramBot();
         $this->db = Database::getInstance();
-        
         $this->parseUpdate();
     }
-    
-    /**
-     * تحليل الـ Update من التيليجرام
-     */
+
     private function parseUpdate() {
-        // معالجة الرسائل العادية
-        if (isset($this->update->message)) {
-            $this->message = $this->update->message;
-            $this->chatId = $this->message->chat->id;
-            $this->userId = $this->message->from->id;
-            $this->username = $this->message->from->username ?? null;
-            $this->firstName = $this->message->from->first_name ?? 'User';
-            $this->messageId = $this->message->message_id;
-            $this->messageText = $this->message->text ?? '';
+        if (!$this->update) {
+            return;
         }
-        
-        // معالجة استعلامات الأزرار (Callback Queries)
-        if (isset($this->update->callback_query)) {
+
+        $message = null;
+        if (isset($this->update->message) && is_object($this->update->message)) {
+            $message = $this->update->message;
+            $this->message = $message;
+            $this->updateType = 'message';
+        } elseif (isset($this->update->edited_message) && is_object($this->update->edited_message)) {
+            $message = $this->update->edited_message;
+            $this->message = $message;
+            $this->updateType = 'edited_message';
+        }
+
+        if ($message) {
+            $this->chatId = isset($message->chat->id) ? $message->chat->id : null;
+            $this->userId = isset($message->from->id) ? $message->from->id : null;
+            $this->username = isset($message->from->username) ? $message->from->username : null;
+            $this->firstName = isset($message->from->first_name) ? $message->from->first_name : 'User';
+            $this->messageId = isset($message->message_id) ? $message->message_id : null;
+            $this->messageText = isset($message->text) && is_string($message->text) ? $message->text : '';
+        }
+
+        if (isset($this->update->callback_query) && is_object($this->update->callback_query)) {
             $this->callbackQuery = $this->update->callback_query;
-            $this->chatId = $this->callbackQuery->message->chat->id;
-            $this->userId = $this->callbackQuery->from->id;
-            $this->username = $this->callbackQuery->from->username ?? null;
-            $this->firstName = $this->callbackQuery->from->first_name ?? 'User';
-            $this->messageId = $this->callbackQuery->message->message_id;
-            $this->callbackData = $this->callbackQuery->data;
+            $this->updateType = 'callback_query';
+            $this->userId = isset($this->callbackQuery->from->id) ? $this->callbackQuery->from->id : null;
+            $this->username = isset($this->callbackQuery->from->username) ? $this->callbackQuery->from->username : null;
+            $this->firstName = isset($this->callbackQuery->from->first_name) ? $this->callbackQuery->from->first_name : 'User';
+            $this->callbackData = isset($this->callbackQuery->data) && is_string($this->callbackQuery->data)
+                ? $this->callbackQuery->data
+                : '';
+
+            if (isset($this->callbackQuery->message) && is_object($this->callbackQuery->message)) {
+                $callbackMessage = $this->callbackQuery->message;
+                $this->chatId = isset($callbackMessage->chat->id) ? $callbackMessage->chat->id : null;
+                $this->messageId = isset($callbackMessage->message_id) ? $callbackMessage->message_id : null;
+            }
         }
     }
-    
-    /**
-     * الحصول على معلومات الرسالة
-     */
+
     public function getMessage() {
         return [
             'chatId' => $this->chatId,
@@ -71,67 +82,74 @@ class ChatHandler {
             'firstName' => $this->firstName,
             'messageId' => $this->messageId,
             'text' => $this->messageText,
-            'callbackData' => $this->callbackData
+            'callbackData' => $this->callbackData,
         ];
     }
-    
-    /**
-     * معالجة الرسائل الواردة
-     */
+
     public function handle() {
-        // تسجيل الرسالة
+        // Inline callbacks may not have a chat/message to edit; still answer them.
+        if ($this->callbackQuery && $this->chatId === null) {
+            $this->answerCallback();
+            return true;
+        }
+
+        if ($this->chatId === null || $this->userId === null) {
+            logError('Invalid Telegram Update', ['type' => $this->updateType]);
+            return false;
+        }
+
         $this->logMessage();
-        
-        // التحقق من أن المستخدم من المسموح له
+
         if (!$this->isAuthorized()) {
             $this->handleUnauthorized();
-            return;
+            return true;
         }
-        
-        // معالجة الأوامر
-        if (!empty($this->messageText)) {
-            if (substr($this->messageText, 0, 1) === '/') {
+
+        if ($this->callbackQuery) {
+            $this->handleCallback();
+            return true;
+        }
+
+        if ($this->messageText !== '') {
+            if (strpos($this->messageText, '/') === 0) {
                 $this->handleCommand();
             } else {
                 $this->handleText();
             }
         }
-        
-        // معالجة استعلامات الأزرار
-        if (!empty($this->callbackData)) {
-            $this->handleCallback();
-        }
+
+        return true;
     }
-    
-    /**
-     * التحقق من التفويض
-     */
+
     private function isAuthorized() {
-        // السماح للمسؤول الرئيسي دائماً
-        if ($this->userId == TELEGRAM_ADMIN_ID) {
+        if ($this->isAdmin($this->userId)) {
             return true;
         }
-        
-        // يمكن إضافة تحقق من قاعدة البيانات هنا
-        return true; // للآن نسمح للجميع
+
+        $allowed = array_filter(array_map('trim', explode(',', ALLOWED_USER_IDS)), 'strlen');
+        // An empty allow-list keeps the bot public, as in the original version.
+        return empty($allowed) || in_array((string) $this->userId, $allowed, true);
     }
-    
-    /**
-     * التعامل مع المستخدمين غير المصرح لهم
-     */
+
+    private function isAdmin($userId) {
+        if (TELEGRAM_ADMIN_ID === '') {
+            return false;
+        }
+        $admins = array_filter(array_map('trim', preg_split('/[,;\s]+/', TELEGRAM_ADMIN_ID)), 'strlen');
+        return in_array((string) $userId, $admins, true);
+    }
+
     private function handleUnauthorized() {
-        $this->sendMessage("❌ عذراً، لا توجد لديك صلاحيات كافية للوصول إلى هذا البوت.");
+        $this->sendMessage('❌ عذراً، لا توجد لديك صلاحيات كافية للوصول إلى هذا البوت.');
     }
-    
-    /**
-     * معالجة الأوامر (Commands)
-     */
+
     private function handleCommand() {
-        $command = trim(strtolower($this->messageText));
-        $parts = explode(' ', $command);
-        $cmd = $parts[0];
-        $args = array_slice($parts, 1);
-        
+        $parts = preg_split('/\s+/', trim($this->messageText));
+        $cmd = strtolower(array_shift($parts));
+        // Support /start@BotName while ignoring the bot username suffix.
+        $cmd = preg_replace('/@.*$/', '', $cmd);
+        $args = $parts;
+
         switch ($cmd) {
             case '/start':
                 $this->commandStart();
@@ -149,37 +167,30 @@ class ChatHandler {
                 $this->commandSettings($args);
                 break;
             default:
-                $this->sendMessage("❓ أمر غير معروف: {$cmd}\n" .
-                                 "اكتب /help للحصول على قائمة الأوامر");
+                $safeCommand = htmlspecialchars($cmd, ENT_QUOTES, 'UTF-8');
+                $this->sendMessage("❓ أمر غير معروف: {$safeCommand}\nاكتب /help للحصول على قائمة الأوامر");
         }
     }
-    
-    /**
-     * أمر /start
-     */
+
     private function commandStart() {
-        $message = "� <b>أهلاً وسهلاً بك!</b>\n\n";
+        $message = "👋 <b>أهلاً وسهلاً بك!</b>\n\n";
         $message .= "مرحباً بك في <b>البوت الخاص بك</b> 🤖\n";
         $message .= "يمكنك الآن استخدام الخدمات المتاحة بسهولة وسرعة.\n\n";
         $message .= "• ابدأ بالتواصل مباشرة\n";
         $message .= "• استخدم الأزرار أدناه\n";
         $message .= "• اطلب المساعدة في أي وقت\n\n";
         $message .= "اكتب <b>/help</b> لمعرفة المزيد من الخيارات";
-        
+
         $keyboard = [
             'inline_keyboard' => [
                 [['text' => '📩 ابدأ الآن', 'callback_data' => 'start_now']],
                 [['text' => '❓ المساعدة', 'callback_data' => 'help']],
                 [['text' => '⚙️ الإعدادات', 'callback_data' => 'settings']],
-            ]
+            ],
         ];
-        
         $this->sendMessage($message, ['reply_markup' => json_encode($keyboard)]);
     }
-    
-    /**
-     * أمر /help
-     */
+
     private function commandHelp() {
         $message = "🆘 <b>قائمة الأوامر</b>\n\n";
         $message .= "<b>الأوامر العامة:</b>\n";
@@ -190,189 +201,168 @@ class ChatHandler {
         $message .= "/admin - قائمة الأوامر الإدارية\n";
         $message .= "/settings - الإعدادات\n\n";
         $message .= "💡 يمكنك أيضاً إرسال رقم الصفحة مباشرة (1-604)";
-        
         $this->sendMessage($message);
     }
-    
-    /**
-     * أمر /admin
-     */
+
     private function commandAdmin($args) {
-        if ($this->userId != TELEGRAM_ADMIN_ID) {
-            $this->sendMessage("❌ هذا الأمر متاح للمسؤول فقط");
+        if (!$this->isAdmin($this->userId)) {
+            $this->sendMessage('❌ هذا الأمر متاح للمسؤول فقط');
             return;
         }
-        
+
+        if (isset($args[0]) && in_array(strtolower($args[0]), ['users', 'stats'], true)) {
+            $this->commandStats();
+            return;
+        }
+
         $message = "👨‍💼 <b>لوحة المسؤول</b>\n\n";
         $message .= "الخيارات المتاحة:\n";
         $message .= "• /admin users - إحصائيات المستخدمين\n";
-        $message .= "• /admin broadcast - بث رسالة\n";
         $message .= "• /admin stats - إحصائيات النظام\n";
-        
         $this->sendMessage($message);
     }
-    
-    /**
-     * أمر /stats
-     */
+
     private function commandStats() {
-        // الحصول على إحصائيات من قاعدة البيانات
         $stats = $this->getStats();
-        
         $message = "📊 <b>الإحصائيات</b>\n\n";
-        $message .= "عدد المستخدمين: " . ($stats['users'] ?? 0) . "\n";
-        $message .= "عدد الرسائل: " . ($stats['messages'] ?? 0) . "\n";
-        $message .= "آخر تحديث: " . date('Y-m-d H:i:s');
-        
+        $message .= 'عدد المستخدمين: ' . ($stats['users'] ?? 0) . "\n";
+        $message .= 'عدد الرسائل: ' . ($stats['messages'] ?? 0) . "\n";
+        $message .= 'آخر تحديث: ' . date('Y-m-d H:i:s');
         $this->sendMessage($message);
     }
-    
-    /**
-     * أمر /settings
-     */
+
     private function commandSettings($args) {
-        $message = "⚙️ <b>الإعدادات</b>\n\n";
-        $message .= "قريباً ستتوفر خيارات لتخصيص تجربتك...";
-        
-        $this->sendMessage($message);
+        $this->sendMessage("⚙️ <b>الإعدادات</b>\n\nقريباً ستتوفر خيارات لتخصيص تجربتك...");
     }
-    
-    /**
-     * معالجة النصوص العادية
-     */
+
     private function handleText() {
         $text = trim($this->messageText);
-        
-        // إذا كان النص رقم، قد يكون رقم صفحة
-        if (is_numeric($text)) {
-            $this->handlePageNumber((int)$text);
+        if ($text === '') {
+            return;
+        }
+
+        if (ctype_digit($text)) {
+            $this->handlePageNumber((int) $text);
         } else {
-            // معالجة البحث
             $this->handleSearch($text);
         }
     }
-    
-    /**
-     * معالجة أرقام الصفحات
-     */
+
     private function handlePageNumber($page) {
         if ($page < 1 || $page > 604) {
-            $this->sendMessage("❌ رقم الصفحة يجب أن يكون بين 1 و 604");
+            $this->sendMessage('❌ رقم الصفحة يجب أن يكون بين 1 و 604');
             return;
         }
-        
-        // جلب صورة الصفحة
-        $photoUrl = "http://www.daily-quran.com/quran/page_{$page}.jpg";
-        $caption = "📖 الصفحة رقم: <b>$page</b>";
-        
+
+        $photoUrl = 'https://www.daily-quran.com/quran/page_' . $page . '.jpg';
+        $caption = '📖 الصفحة رقم: <b>' . $page . '</b>';
         $this->sendPhoto($photoUrl, $caption);
     }
-    
-    /**
-     * معالجة البحث
-     */
+
     private function handleSearch($query) {
-        $this->sendMessage("🔍 البحث عن: <b>$query</b>\n\nقريباً ستتاح هذه الميزة");
+        $safeQuery = htmlspecialchars($query, ENT_QUOTES, 'UTF-8');
+        $this->sendMessage("🔍 البحث عن: <b>{$safeQuery}</b>\n\nقريباً ستتاح هذه الميزة");
     }
-    
-    /**
-     * معالجة استعلامات الأزرار (Callbacks)
-     */
+
     private function handleCallback() {
+        // Always acknowledge the callback so Telegram stops showing a spinner.
+        $this->answerCallback();
         $data = $this->callbackData;
-        
-        // الرد على الزر أولاً
-        $this->answerCallback("تم معالجة الطلب ✅");
-        
-        // معالجة البيانات
-        if (strpos($data, 'browse_') === 0) {
+
+        if (strpos($data, 'mood_') === 0) {
+            $moodId = substr($data, 5);
+            $handler = getMoodsHandler($this->telegram);
+            if ($handler->getMoodInfo($moodId) === null) {
+                $this->sendMessage('❌ مزاج غير معروف');
+                return;
+            }
+            $handler->handleMoodSelection($this->chatId, $moodId, $this->messageId);
+            $handler->saveMoodLog($this->userId, $moodId);
+        } elseif ($data === 'moods_menu') {
+            getMoodsHandler($this->telegram)->displayMoodsMenu($this->chatId);
+        } elseif (strpos($data, 'browse_') === 0) {
             $this->handleBrowseCallback($data);
         } elseif (strpos($data, 'listen_') === 0) {
             $this->handleListenCallback($data);
         } elseif ($data === 'settings') {
             $this->handleSettingsCallback();
+        } elseif ($data === 'start_now') {
+            $this->commandStart();
+        } elseif ($data === 'help') {
+            $this->commandHelp();
+        } elseif ($data === 'support' || $data === 'suggest') {
+            $this->sendMessage('شكراً لاقتراحك. سيتم مراجعة الملاحظات.');
+        } else {
+            $this->sendMessage('ℹ️ هذا الزر غير مفعّل حالياً.');
         }
     }
-    
-    /**
-     * معالجة استعلامات الاستعراض
-     */
+
     private function handleBrowseCallback($data) {
-        $this->editMessage("📖 اختر سورة أو أدخل رقم الصفحة");
+        $this->editMessage('📖 اختر سورة أو أدخل رقم الصفحة');
     }
-    
-    /**
-     * معالجة استعلامات الاستماع
-     */
+
     private function handleListenCallback($data) {
-        $this->editMessage("🎵 قريباً ستتاح ميزة الاستماع");
+        $this->editMessage('🎵 قريباً ستتاح ميزة الاستماع');
     }
-    
-    /**
-     * معالجة استعلامات الإعدادات
-     */
+
     private function handleSettingsCallback() {
-        $this->editMessage("⚙️ الإعدادات قيد الإنشاء");
+        $this->editMessage('⚙️ الإعدادات قيد الإنشاء');
     }
-    
-    /**
-     * إرسال رسالة
-     */
+
     public function sendMessage($text, $options = []) {
+        if ($this->chatId === null) {
+            return null;
+        }
         return $this->telegram->sendMessage($this->chatId, $text, $options);
     }
-    
-    /**
-     * إرسال صورة
-     */
+
     public function sendPhoto($photoUrl, $caption = '', $options = []) {
+        if ($this->chatId === null) {
+            return null;
+        }
         return $this->telegram->sendPhoto($this->chatId, $photoUrl, $caption, $options);
     }
-    
-    /**
-     * تحرير رسالة
-     */
+
     public function editMessage($text, $options = []) {
+        if ($this->chatId === null || $this->messageId === null) {
+            return null;
+        }
         return $this->telegram->editMessageText($this->chatId, $this->messageId, $text, $options);
     }
-    
-    /**
-     * الرد على استعلام الزر
-     */
+
     public function answerCallback($text = '', $options = []) {
         if (isset($this->callbackQuery->id)) {
             return $this->telegram->answerCallbackQuery($this->callbackQuery->id, $text, $options);
         }
+        return null;
     }
-    
-    /**
-     * تسجيل الرسالة
-     */
+
+    /** Log metadata only; never write message contents to an error log. */
     private function logMessage() {
-        $log = [
-            'user_id' => $this->userId,
-            'username' => $this->username,
+        logInfo('Update Processed', [
+            'update_id' => isset($this->update->update_id) ? $this->update->update_id : null,
+            'type' => $this->updateType,
             'chat_id' => $this->chatId,
-            'message' => $this->messageText ?? $this->callbackData ?? '',
-            'timestamp' => date('Y-m-d H:i:s')
-        ];
-        
-        logError("Message Logged", $log);
+            'user_id' => $this->userId,
+        ]);
     }
-    
-    /**
-     * الحصول على الإحصائيات
-     */
+
     private function getStats() {
-        $stats = [
-            'users' => 0,
-            'messages' => 0
-        ];
-        
-        // يمكن استعلام قاعدة البيانات هنا
-        
+        $stats = ['users' => 0, 'messages' => 0];
+
+        try {
+            $users = $this->db->fetchOne('SELECT COUNT(*) AS total FROM `' . TABLE_USERS . '`');
+            $messages = $this->db->fetchOne('SELECT COUNT(*) AS total FROM `' . TABLE_MESSAGES_LOG . '`');
+            if (is_array($users) && isset($users['total'])) {
+                $stats['users'] = (int) $users['total'];
+            }
+            if (is_array($messages) && isset($messages['total'])) {
+                $stats['messages'] = (int) $messages['total'];
+            }
+        } catch (Throwable $e) {
+            logError('Stats Unavailable', ['exception' => get_class($e)]);
+        }
+
         return $stats;
     }
 }
-
-?>

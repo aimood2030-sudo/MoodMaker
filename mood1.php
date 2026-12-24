@@ -1,4 +1,6 @@
-<?php require("function.php");
+<?php
+require_once __DIR__ . '/legacy_guard.php';
+ require("function.php");
 
 include("admin.php");
 if(isset($update->callback_query)){

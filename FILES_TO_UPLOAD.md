@@ -1,201 +1,29 @@
-📦 قائمة الملفات للرفع على الاستضافة
-=====================================
+# Upload package
 
-## 🔴 ملفات يجب رفعها (معدلة/جديدة):
-
-### ملفات معدلة (Modified Files):
-┌─────────────────────────────────────┐
-│ 1. config.php ⭐ IMPORTANT          │
-│    - تحديث طريقة تحميل .env         │
-│    - إضافة معالجة أفضل للأخطاء    │
-│    - إضافة رؤوس الأمان              │
-└─────────────────────────────────────┘
-
-┌─────────────────────────────────────┐
-│ 2. database.php ⭐ CRITICAL         │
-│    - تبديل كامل لـ Prepared Stmts   │
-│    - حماية من SQL Injection        │
-│    - جميع عمليات البيانات آمنة     │
-└─────────────────────────────────────┘
-
-┌─────────────────────────────────────┐
-│ 3. telegram_api.php ⭐ IMPORTANT    │
-│    - إضافة SSL Verification        │
-│    - معالجة أفضل للأخطاء           │
-│    - تحسين الاتصال بـ Telegram      │
-└─────────────────────────────────────┘
-
-┌─────────────────────────────────────┐
-│ 4. index.php ⭐ IMPORTANT           │
-│    - إضافة Rate Limiting           │
-│    - تحقق POST requests فقط         │
-│    - حماية من الإساءة              │
-└─────────────────────────────────────┘
-
-┌─────────────────────────────────────┐
-│ 5. utils.php (معدل قليلاً)         │
-│    - إضافة دوال التحقق من الإدخال  │
-│    - validateInput() و validateArray │
-└─────────────────────────────────────┘
-
-┌─────────────────────────────────────┐
-│ 6. chat_handler.php (بدون تغيير)   │
-│    ✅ لكن رفعه آمن                  │
-└─────────────────────────────────────┘
-
-┌─────────────────────────────────────┐
-│ 7. moods_handler.php (بدون تغيير)  │
-│    ✅ لكن رفعه آمن                  │
-└─────────────────────────────────────┘
-
-### ملفات جديدة تماماً (New Files):
-┌─────────────────────────────────────┐
-│ 8. security.php ⭐ NEW              │
-│    - وحدة الأمان الشاملة            │
-│    - حماية من XSS, CSRF, etc       │
-│    - معالجة الأخطاء الآمنة          │
-└─────────────────────────────────────┘
-
-┌─────────────────────────────────────┐
-│ 9. .env ⭐ CRITICAL - لا تنسَه!    │
-│    - ملف البيانات الحساسة          │
-│    - البيانات محفوظة من config.php  │
-│    - يجب chmod 600 على الاستضافة   │
-└─────────────────────────────────────┘
-
-┌─────────────────────────────────────┐
-│ 10. .gitignore (معدل)              │
-│     - إضافة .env لقائمة الحماية    │
-│     - منع رفع البيانات الحساسة      │
-└─────────────────────────────────────┘
-
-┌─────────────────────────────────────┐
-│ 11. .env.example (جديد)            │
-│     - نسخة من .env بدون بيانات حساسة│
-│     - للمرجعية فقط                  │
-│     - يمكن رفعها على Git            │
-└─────────────────────────────────────┘
-
----
-
-## 🟢 ملفات يجب حذفها على الاستضافة (Optional):
-
-┌─────────────────────────────────────┐
-│ ملفات قديمة لا تحتاجها:            │
-├─────────────────────────────────────┤
-│ • mood1.php  إلى  mood36.php (36)   │
-│ • function.php                      │
-│ • telegram.php                      │
-│ • admin.php                         │
-│ • Run.php                           │
-│ • connect.php                       │
-│ • ArMoF.php                         │
-│ • MAKrmof.php                       │
-│                                     │
-│ (أكثر من 40 ملف قديم)              │
-└─────────────────────────────────────┘
-
----
-
-## 📋 ملخص الملفات:
-
-✅ معدّل:        6 ملفات (config, database, telegram_api, index, utils, .gitignore)
-✨ جديد:         5 ملفات (security.php, .env, .env.example, + ملفات المساعدة)
-⚫ بدون تغيير:    2 ملفات (chat_handler, moods_handler)
-🗑️  يمكن حذفه:   40+ ملف (الملفات القديمة)
-
-**الإجمالي للرفع:** 13 ملف أساسي
-
----
-
-## 🎯 خطوات الرفع (بسيطة جداً):
-
-### على جهازك الآن:
+Run:
 
 ```bash
-# انسخ هذه الملفات:
-✅ config.php
-✅ database.php
-✅ telegram_api.php
-✅ index.php
-✅ utils.php
-✅ chat_handler.php
-✅ moods_handler.php
-✅ security.php
-✅ .gitignore
-✅ .env.example
-
-# لا تنسى:
-⚠️ ملف .env (البيانات الحساسة)
-   - انسخها يدوياً على الاستضافة
-   - لا تستخدم FTP للبيانات الحساسة
+bash prepare_upload.sh
 ```
 
-### على الاستضافة:
+The generated `upload_package/` contains only:
 
-```bash
-# 1. احذف الملفات القديمة (اختياري):
-rm mood*.php function.php telegram.php admin.php Run.php connect.php
+- `index.php`
+- `config.php`
+- `database.php`
+- `telegram_api.php`
+- `chat_handler.php`
+- `moods_handler.php`
+- `utils.php`
+- `security.php`
+- `.env.example` (safe template only)
+- empty runtime directories `data/`, `Users/`, and `armof/`
 
-# 2. ارفع الملفات الجديدة عبر FTP أو File Manager
+It deliberately excludes:
 
-# 3. أنشئ .env يدوياً (من .env.example):
-nano .env
-# (ثم الصق المحتوى)
+- `.env` and all real credentials
+- `settings`, `free.txt`, logs, and user data
+- legacy `mood*.php`, `admin.php`, `telegram.php`, `function.php`, `connect.php`, `Run.php`, `MAKrmof.php`, and `ArMoF.php`
+- diagnostic scripts and upload archives
 
-# 4. احم الملف:
-chmod 600 .env
-chmod 755 .
-
-# 5. اختبر:
-https://yourdomain.com/maker/test.php
-```
-
----
-
-## ⚠️ نقاط مهمة:
-
-### ❌ لا تنسَ:
-- ملف .env (البيانات الحساسة)
-- chmod 600 .env (الحماية)
-- تحديث Webhook في Telegram
-
-### ✅ تأكد:
-- config.php الجديد موجود
-- database.php الجديد موجود
-- security.php موجود
-- .env موجود ومحمي
-
-### 🔍 بعد الرفع:
-- افتح test.php
-- يجب تراي ✅ لكل شيء
-- اختبر البوت على Telegram
-
----
-
-## 📦 طريقة التنظيم (الأفضل):
-
-```
-maker/
-├── ✅ config.php (معدل)
-├── ✅ database.php (معدل)
-├── ✅ telegram_api.php (معدل)
-├── ✅ index.php (معدل)
-├── ✅ utils.php (معدل)
-├── ✅ chat_handler.php (كما هو)
-├── ✅ moods_handler.php (كما هو)
-├── ✨ security.php (جديد)
-├── ✨ .env (جديد - لا تنسَه!)
-├── ✨ .env.example (جديد - للمرجعية)
-├── ✅ .gitignore (معدل)
-├── data/
-│   ├── errors.log (سيُنشأ تلقائياً)
-│   ├── rate_limit_*.txt (سيُنشأ تلقائياً)
-│   └── ...
-└── Users/
-    └── ...
-```
-
----
-
-✅ جاهز للرفع! 🚀
+On the server, create `.env` from `.env.example`, set `chmod 600 .env`, and run `php check_env.php` followed by `php test.php --live`.

@@ -1,4 +1,6 @@
 <?php
+require_once __DIR__ . '/legacy_guard.php';
+
 require("ArMoF.php");
 error_reporting(-1);
 $API_KEY = $API_KEYMaKer;

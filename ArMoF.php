@@ -1,23 +1,26 @@
 <?php
-$adminx ="1890819157";
-$API_KEYMaKer = "8399352361:AAE4pHUBAPXL5L-qW4LNdw-XDgOHiw1d3As";
-$ck = "8402807617:AAH4DDjvRdbE4ttvcEjDMHoNOEZ6Cme79Qg"; #token
-$botIDD = "8399352361";
-$Host = "localhost";
-$UserName = "armof_user";//username db
-$PassWord = "mood@2025++";//password db
-$DBName = "bot_maker";//name db
-$hosting = "moodbots.online/maker";
-$kingZip14 = "moodbots.online/maker";
-$hosting = "moodbots.online/maker";
-$admn = "q8q8qq";
+/**
+ * Safe compatibility configuration for legacy files.
+ * No credentials are stored in this file; values come from config.php/.env.
+ */
+require_once __DIR__ . '/legacy_guard.php';
+require_once __DIR__ . '/config.php';
 
-if(!is_dir("armof")){
-mkdir("armof");
-}elseif(!is_dir("data")){
-mkdir("data");
-}elseif(!is_dir("Users")){
-mkdir("Users");
+$adminx = TELEGRAM_ADMIN_ID;
+$API_KEYMaKer = TELEGRAM_BOT_TOKEN;
+$ck = TELEGRAM_BOT_TOKEN_BACKUP;
+$botIDD = TELEGRAM_BOT_ID;
+$Host = DB_HOST;
+$UserName = DB_USER;
+$PassWord = DB_PASS;
+$DBName = DB_NAME;
+$hosting = SITE_URL;
+$kingZip14 = SITE_URL;
+$admn = '';
+
+foreach (['armof', 'data', 'Users'] as $directory) {
+    $path = __DIR__ . '/' . $directory;
+    if (!is_dir($path)) {
+        @mkdir($path, 0750, true);
+    }
 }
-
-

@@ -1,182 +1,143 @@
 <?php
 /**
- * Main Index File - نقطة البداية الرئيسية
- * Telegram Bot Entry Point
- * 
- * يتعامل مع جميع الـ Webhooks الواردة من التيليجرام
+ * Telegram webhook entry point.
+ *
+ * Configure WEBHOOK_SECRET in .env and set the same value as Telegram's
+ * secret_token when calling setWebhook. The bot token is not used as a
+ * webhook password and is never accepted from the query string.
  */
 
-// تحميل الملفات الأساسية
 require_once __DIR__ . '/config.php';
 require_once __DIR__ . '/telegram_api.php';
 require_once __DIR__ . '/database.php';
 require_once __DIR__ . '/chat_handler.php';
+require_once __DIR__ . '/security.php';
 
-// ============================================
-// 1. التحقق من طلب POST (Webhook)
-// ============================================
+if (PHP_SAPI !== 'cli') {
+    header('Content-Type: application/json; charset=UTF-8');
+}
 
-if ($_SERVER['REQUEST_METHOD'] !== 'POST') {
-    http_response_code(405);
-    echo json_encode(['error' => 'Method not allowed']);
+/** Send a JSON response and stop request processing. */
+function moodmakerJsonResponse($status, $payload) {
+    http_response_code($status);
+    echo json_encode($payload, JSON_UNESCAPED_UNICODE | JSON_UNESCAPED_SLASHES);
     exit;
 }
 
-// ============================================
-// 2. التحقق من الرابط (Webhook Secret)
-// ============================================
-
-// استخدم X-Telegram-Bot-Api-Secret-Token header
-if (empty($_SERVER['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN']) && empty($_GET['tok'])) {
-    logError("Missing webhook verification");
-    http_response_code(401);
-    echo json_encode(['error' => 'Unauthorized']);
-    exit;
-}
-
-// التحقق من التوكن
-$token = $_SERVER['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN'] ?? ($_GET['tok'] ?? '');
-
-// تنظيف التوكن من الأحرف الخاصة
-if (!preg_match('/^[a-zA-Z0-9_\-]+$/', $token) && strpos($token, '__') === false) {
-    logError("Invalid token format", ['token' => substr($token, 0, 20) . '...']);
-    http_response_code(400);
-    echo json_encode(['error' => 'Invalid token format']);
-    exit;
-}
-
-// استخراج معرّفات البوت من التوكن
-$botToken = $token;
-$adminId = null;
-
-if (strpos($token, '__') !== false) {
-    $tokenParts = explode('__', $token, 2);
-    $botToken = $tokenParts[0];
-    $adminId = $tokenParts[1];
-    
-    // التحقق من شكل Admin ID
-    if (!preg_match('/^[0-9]+$/', $adminId)) {
-        logError("Invalid admin ID format", ['admin_id' => $adminId]);
-        http_response_code(400);
-        echo json_encode(['error' => 'Invalid admin ID']);
-        exit;
+/** Check a per-IP request counter while holding an exclusive file lock. */
+function moodmakerCheckRateLimit($clientIp) {
+    $maximum = MAX_REQUESTS_PER_SECOND;
+    if ($maximum <= 0) {
+        return true;
     }
+
+    $file = DIR_DATA . '/rate_limit_' . hash('sha256', (string) $clientIp) . '.json';
+    $handle = @fopen($file, 'c+');
+    if ($handle === false) {
+        // Do not take the bot offline because a log directory is unwritable.
+        logError('Rate Limit File Unavailable');
+        return true;
+    }
+
+    if (!flock($handle, LOCK_EX)) {
+        fclose($handle);
+        return true;
+    }
+
+    $now = time();
+    $contents = stream_get_contents($handle);
+    $data = $contents ? json_decode($contents, true) : null;
+    if (!is_array($data) || !isset($data['last_request'], $data['count'])) {
+        $data = ['count' => 0, 'last_request' => $now];
+    }
+
+    if ($now - (int) $data['last_request'] >= 1) {
+        $data = ['count' => 0, 'last_request' => $now];
+    }
+    $data['count']++;
+
+    $allowed = $data['count'] <= $maximum;
+    if ($allowed) {
+        rewind($handle);
+        ftruncate($handle, 0);
+        fwrite($handle, json_encode($data));
+        fflush($handle);
+    }
+
+    flock($handle, LOCK_UN);
+    fclose($handle);
+    return $allowed;
 }
 
-// التحقق من صحة الـ Token
-if (!isValidToken($botToken)) {
-    logError("Invalid bot token", ['token' => substr($botToken, 0, 15) . '...']);
-    http_response_code(401);
-    echo json_encode(['error' => 'Invalid token']);
-    exit;
+if (!isset($_SERVER['REQUEST_METHOD']) || $_SERVER['REQUEST_METHOD'] !== 'POST') {
+    moodmakerJsonResponse(405, ['error' => 'Method not allowed']);
 }
 
-// ============================================
-// 2. جلب البيانات الواردة من التيليجرام
-// ============================================
+$contentLength = isset($_SERVER['CONTENT_LENGTH']) ? (int) $_SERVER['CONTENT_LENGTH'] : 0;
+if ($contentLength > MAX_REQUEST_BODY) {
+    moodmakerJsonResponse(413, ['error' => 'Request body too large']);
+}
 
-$inputJson = file_get_contents('php://input');
+$clientIp = isset($_SERVER['REMOTE_ADDR']) ? $_SERVER['REMOTE_ADDR'] : 'unknown';
+if (!checkAllowedIp($clientIp)) {
+    moodmakerJsonResponse(403, ['error' => 'Forbidden']);
+}
+if (!moodmakerCheckRateLimit($clientIp)) {
+    moodmakerJsonResponse(429, ['error' => 'Too many requests']);
+}
+
+if (WEBHOOK_SECRET === '') {
+    logError('Webhook Secret Is Not Configured');
+    moodmakerJsonResponse(503, ['error' => 'Webhook secret is not configured']);
+}
+$botToken = TELEGRAM_BOT_TOKEN !== '' ? TELEGRAM_BOT_TOKEN : TELEGRAM_BOT_TOKEN_BACKUP;
+if ($botToken === '') {
+    logError('Telegram Bot Token Is Not Configured');
+    moodmakerJsonResponse(503, ['error' => 'Telegram bot token is not configured']);
+}
+
+$providedSecret = isset($_SERVER['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN'])
+    ? (string) $_SERVER['HTTP_X_TELEGRAM_BOT_API_SECRET_TOKEN']
+    : '';
+if ($providedSecret === '' || !hash_equals(WEBHOOK_SECRET, $providedSecret)) {
+    logError('Invalid Webhook Secret');
+    moodmakerJsonResponse(401, ['error' => 'Unauthorized']);
+}
+
+$inputJson = file_get_contents('php://input', false, null, 0, MAX_REQUEST_BODY + 1);
+if ($inputJson === false || strlen($inputJson) > MAX_REQUEST_BODY) {
+    moodmakerJsonResponse(413, ['error' => 'Request body too large']);
+}
+
 $update = json_decode($inputJson);
-
-if (!$update) {
-    logError("Invalid JSON received", ['input' => substr($inputJson, 0, 100)]);
-    http_response_code(400);
-    echo json_encode(['error' => 'Invalid JSON']);
-    exit;
+if (!is_object($update) || json_last_error() !== JSON_ERROR_NONE) {
+    logError('Invalid JSON Received', ['length' => strlen($inputJson)]);
+    moodmakerJsonResponse(400, ['error' => 'Invalid JSON']);
+}
+if (!isset($update->update_id) || !is_numeric($update->update_id)) {
+    logError('Update Missing Update ID');
+    moodmakerJsonResponse(400, ['error' => 'Missing update_id']);
 }
 
-// ============================================
-// 3. التحقق من صحة الـ Update
-// ============================================
-
-if (!isset($update->update_id)) {
-    logError("Update missing update_id");
-    http_response_code(400);
-    echo json_encode(['error' => 'Missing update_id']);
-    exit;
-}
-
-logError("Update Received", [
+logInfo('Update Received', [
     'update_id' => $update->update_id,
     'has_message' => isset($update->message),
-    'has_callback' => isset($update->callback_query)
+    'has_callback' => isset($update->callback_query),
 ]);
 
-// ============================================
-// 4. معالجة الـ Webhook
-// ============================================
-
 try {
-    // إنشاء instance من Telegram Bot مع الـ Token المحدد
     $telegram = new TelegramBot($botToken);
-    
-    // إنشاء معالج المحادثات
     $chatHandler = new ChatHandler($update, $telegram);
-    
-    // معالجة الرسالة
     $chatHandler->handle();
-    
-    // الرد بـ Status OK
-    http_response_code(200);
-    echo json_encode(['ok' => true, 'update_id' => $update->update_id]);
-    
-} catch (Exception $e) {
-    logError("Exception in webhook handling", [
-        'error' => $e->getMessage(),
-        'file' => $e->getFile(),
-        'line' => $e->getLine()
+
+    moodmakerJsonResponse(200, ['ok' => true, 'update_id' => $update->update_id]);
+} catch (Throwable $e) {
+    // Keep exception messages out of the response and out of potentially
+    // sensitive logs; the class and location are enough for diagnosis.
+    logError('Exception In Webhook Handling', [
+        'exception' => get_class($e),
+        'file' => basename($e->getFile()),
+        'line' => $e->getLine(),
     ]);
-    
-    http_response_code(500);
-    echo json_encode(['error' => 'Internal server error']);
+    moodmakerJsonResponse(500, ['error' => 'Internal server error']);
 }
-
-// ============================================
-// 5. حماية من Rate Limiting
-// ============================================
-
-// تحقق بسيط من Rate Limiting باستخدام IP
-$clientIp = $_SERVER['REMOTE_ADDR'] ?? 'unknown';
-$rateFile = DIR_DATA . '/rate_limit_' . md5($clientIp) . '.txt';
-
-if (file_exists($rateFile)) {
-    $data = json_decode(file_get_contents($rateFile), true);
-    $currentTime = time();
-    
-    // إعادة تعيين بعد 1 ثانية
-    if ($currentTime - $data['last_request'] < 1) {
-        $data['count']++;
-        if ($data['count'] > 100) {
-            logError("Rate limit exceeded", ['ip' => $clientIp, 'count' => $data['count']]);
-            http_response_code(429);
-            echo json_encode(['error' => 'Too many requests']);
-            exit;
-        }
-    } else {
-        $data['count'] = 1;
-        $data['last_request'] = $currentTime;
-    }
-    
-    file_put_contents($rateFile, json_encode($data));
-} else {
-    file_put_contents($rateFile, json_encode(['count' => 1, 'last_request' => time()]));
-}
-
-// ============================================
-// 6. دوال مساعدة
-// ============================================
-
-/**
- * التحقق من صحة الـ Token
- */
-function isValidToken($token) {
-    // التحقق من أن الـ Token يطابق أحد الـ Tokens المسموح بها
-    $allowedTokens = [
-        TELEGRAM_BOT_TOKEN,
-        TELEGRAM_BOT_TOKEN_BACKUP
-    ];
-    
-    return in_array($token, $allowedTokens);
-}
-
-?>

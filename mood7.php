@@ -1,4 +1,6 @@
-<?php require("function.php");
+<?php
+require_once __DIR__ . '/legacy_guard.php';
+ require("function.php");
 require("admin.php");
 $name = $update->message->from->first_name;
 $from_id = $message->from->id;

@@ -3,8 +3,8 @@
  * Moods Handler
  * معالج الحالات/الأزاج (Moods)
  * 
- * دمج جميع وظائف mood1.php إلى mood36.php في ملف واحد منظم
- * هذا يستبدل جميع ملفات mood المتكررة (mood1.php - mood36.php)
+ * معالج الحالات الخاص بنقطة الدخول الحديثة
+ * ملفات mood1.php - mood36.php القديمة منفصلة ومحمية بـ legacy_guard.php
  */
 
 require_once __DIR__ . '/config.php';
@@ -18,8 +18,14 @@ class MoodsHandler {
     
     public function __construct($telegram = null) {
         $this->db = Database::getInstance();
-        $this->telegram = $telegram ?? new TelegramBot();
+        $this->telegram = $telegram !== null ? $telegram : new TelegramBot();
         $this->loadMoods();
+    }
+
+    public function setTelegram($telegram) {
+        if (is_object($telegram)) {
+            $this->telegram = $telegram;
+        }
     }
     
     /**
@@ -200,8 +206,8 @@ class MoodsHandler {
             'timestamp' => $timestamp
         ];
         
-        // يمكن حفظ هذا في قاعدة البيانات
-        logError("Mood Selected", $data);
+        // Keep routine mood selections out of the error log.
+        logInfo("Mood Selected", $data);
         
         return true;
     }
@@ -240,12 +246,12 @@ class MoodsHandler {
 }
 
 // دالة مساعدة عام
-function getMoodsHandler() {
+function getMoodsHandler($telegram = null) {
     static $handler = null;
     if ($handler === null) {
-        $handler = new MoodsHandler();
+        $handler = new MoodsHandler($telegram);
+    } elseif (is_object($telegram)) {
+        $handler->setTelegram($telegram);
     }
     return $handler;
 }
-
-?>
